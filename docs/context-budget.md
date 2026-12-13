@@ -19,7 +19,7 @@ below; its `roster.conf` is the installer's default roster.
 
 | Role | Files | Lines |
 | --- | --- | --- |
-| Captain | `AGENTS.md` (105) + `roster.conf` (30) + `CREW.md` (169) + `docs/guardrails.md` (203) | 507 |
+| Captain | `AGENTS.md` (135) + `roster.conf` (37) + `CREW.md` (169) + `docs/guardrails.md` (203) | 544 |
 | Builder | `AGENTS.md` + the brief + its one skill + `docs/guardrails.md` §2/§8 | ~280 |
 | Inspector | `AGENTS.md` + the brief + `agents/skills/review-diff.md` + `docs/guardrails.md` §2 | ~250 |
 
@@ -31,10 +31,10 @@ named. The Inspector reads the diff, not the tree.
 
 | Budget | Ceiling | Today | Restoring headroom |
 | --- | --- | --- | --- |
-| `agents/templates/AGENTS.host.md` | 200 lines | 105 | Move host detail to `docs/hiring.md` and link it |
-| Captain's set | 800 lines | 507 | Link detail instead of restating it |
+| `agents/templates/AGENTS.host.md` | 200 lines | 135 | Move host detail to `docs/hiring.md` and link it |
+| Captain's set | 800 lines | 544 | Link detail instead of restating it |
 
-The Captain's set is the scaffold, the installer's default `roster.conf` (30 lines),
+The Captain's set is the scaffold, the installer's default `roster.conf` (37 lines),
 `CREW.md` and `docs/guardrails.md`. Forty of the 800 are reserved for
 `roster.conf`, so the three crew-owned files may not exceed 760 lines.
 

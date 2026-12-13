@@ -26,21 +26,38 @@ cd my-project
 git submodule add <repo-url> roleworks
 git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
 bash roleworks/scripts/hire.sh
-bash scripts/verify.sh
+./scripts/verify.sh
 ```
 
-`hire.sh` writes three host-owned files and stops:
+`./scripts/verify.sh` is the documented form; `bash scripts/verify.sh` is the
+same command, for a copy that lost the executable bit.
+
+`hire.sh` writes four host-owned files and stops:
 
 | File | What it is |
 | --- | --- |
 | `AGENTS.md` | The contract agents load, from `agents/templates/AGENTS.host.md` |
 | `roster.conf` | The roster ([schema](./crew-config.md)) |
 | `scripts/verify.sh` | Thin wrapper around the crew's gate |
+| `.gitignore` | One marked block that ignores task scratch (`.crew/`) |
 
 `roster.conf` and `scripts/verify.sh` are written only when absent and never
 overwritten; `AGENTS.md` is written when absent, or a marked block is appended to
-an existing one. No commit, no network, no writes inside the crew folder.
-`--dry-run` prints the plan and writes nothing.
+an existing one; `.gitignore` gets the block once. No commit, no network, no
+writes inside the crew folder. `--dry-run` prints the plan and writes nothing.
+
+It refuses a host it cannot hire correctly, and writes nothing in that case:
+
+- a folder that is not a git worktree root (see the nested-project routes below);
+- a crew folder that is not a direct child of that root, because the wrapper
+  looks for `<project>/<crew folder>/`;
+- an existing `scripts/verify.sh` it did not write — your own checks belong in
+  `scripts/verify.d/`, and the installer says so instead of leaving a wrapper
+  that never runs the crew's checks.
+
+Every write is checked, so a read-only folder stops the run with exit `1`. When
+the crew ships `check-crew.sh`, the installer runs it at the end: a roster this
+crew cannot accept fails at the install, not in the first gate run.
 
 Commit `.gitmodules`, the `roleworks` gitlink, `scripts/verify.sh`, `AGENTS.md`
 and `roster.conf` together: a pin without the wrapper and the contract fails its
@@ -56,7 +73,7 @@ bash my-project/roleworks/scripts/hire.sh
 ```
 
 A copy is ordinary host content: there is no pin to move. Upgrade by replacing
-the folder from a tagged checkout and re-running `bash scripts/verify.sh`.
+the folder from a tagged checkout and re-running `./scripts/verify.sh`.
 
 ### A project inside a larger repository
 
@@ -96,7 +113,7 @@ The canonical ownership table. Other pages summarize and link here.
 | `scripts/verify.d/` | you | Optional checks, one `*.sh` per check, name-ordered. Exit `3` when a tool is absent, never `0`. |
 | `roleworks/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
 | `crew-local/` | you | Optional overlay at crew-relative paths. A name in both resolves to the overlay. |
-| `roleworks/.crew/` | you | Task scratch, git-ignored and never committed. Durable decisions go in `docs/decisions/`. |
+| `.crew/` | you | Task scratch at the root, git-ignored by the block `hire.sh` writes and never committed. Durable decisions go in `docs/decisions/`. |
 | `docs/` | you | Project facts, decisions and architecture belong here. |
 
 Prefer the overlay to editing the crew folder, including to "fix" a role or skill
@@ -140,7 +157,7 @@ stays in place when the pin moves.
 ```bash
 git -C roleworks fetch --tags
 git -C roleworks checkout <tag>
-bash scripts/verify.sh
+./scripts/verify.sh
 git add .gitmodules roleworks
 git commit -m "chore: move the crew pin to <tag>"
 ```

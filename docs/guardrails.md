@@ -108,7 +108,7 @@ leave a rule labeled "enforced" after its check is removed.
 - **Docs change with the code** they describe. — *Documented*
 - **Handoffs carry artifacts**, never verbal summaries. — *Documented*
 - **Task artifacts have one home:**
-  `<crew_dir>/.crew/tasks/<task-id>/` holds `brief.md`, `test-report.md`,
+  `.crew/tasks/<task-id>/` at the host root holds `brief.md`, `test-report.md`,
   `review.md` and `acceptance-report.md`. `agents/prompts/task-brief.md` is
   read-only input: copy it, never edit it in place. — *Documented. `.crew/` is
   scratch: it survives context loss on one machine, not a clone, and

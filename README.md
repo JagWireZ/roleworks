@@ -32,14 +32,32 @@ cd my-project
 git submodule add <repo-url> roleworks
 git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
 bash roleworks/scripts/hire.sh
-$EDITOR AGENTS.md                 # rewrite every <project> placeholder
-bash scripts/verify.sh
+$EDITOR AGENTS.md                 # fill in your layout and commands
+./scripts/verify.sh
 ```
 
-`hire.sh` writes three host-owned files once and never overwrites them:
-`AGENTS.md` (the contract agents load), `roster.conf` (the roster) and a thin
-`scripts/verify.sh` (the gate). Commit them with the submodule — a pin without
-the wrapper and the contract fails its first check.
+Starting from nothing? Make the repository first, then run the same steps:
+
+```bash
+mkdir my-project && cd my-project
+git init
+git submodule add <repo-url> roleworks
+git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
+bash roleworks/scripts/hire.sh
+./scripts/verify.sh
+git add -A && git commit -m "chore: hire the crew"
+```
+
+`hire.sh` writes four host-owned files once and never overwrites them:
+`AGENTS.md` (the contract agents load), `roster.conf` (the roster), a thin
+`scripts/verify.sh` (the gate) and one marked block in `.gitignore` for task
+scratch. Commit them with the submodule — a pin without the wrapper and the
+contract fails its first check.
+
+It refuses a host it cannot hire correctly, and then writes nothing: a folder
+that is not a git repository root, a crew folder that is not a direct child of
+it, or an existing `scripts/verify.sh` it did not write. Put your own checks in
+`scripts/verify.d/`; the wrapper runs them.
 
 Not using submodules? Copy a tagged checkout into `roleworks/` instead; the
 commands are the same. Full host story: [`docs/hiring.md`](./docs/hiring.md).
@@ -47,9 +65,9 @@ commands are the same. Full host story: [`docs/hiring.md`](./docs/hiring.md).
 ## Use it
 
 1. Describe the change to **Captain**. It writes the task brief in
-   `roleworks/.crew/tasks/<task>/brief.md` with scope and acceptance criteria.
+   `.crew/tasks/<task>/brief.md` with scope and acceptance criteria.
 2. Each role you staff works from that brief and hands off its artifact.
-3. Run `bash scripts/verify.sh` before anyone says "done".
+3. Run `./scripts/verify.sh` before anyone says "done".
 4. Humans keep deploy, push, publish and spend.
 
 Configure the team in `roster.conf`
@@ -63,7 +81,7 @@ Moving the pin **is** the upgrade:
 ```bash
 git -C roleworks fetch --tags
 git -C roleworks checkout <tag>
-bash scripts/verify.sh
+./scripts/verify.sh
 ```
 
 [`CHANGELOG.md`](./CHANGELOG.md) says what each version expects of host-owned

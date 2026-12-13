@@ -13,8 +13,8 @@ owner: a crew upgrade never rewrites a harness setting, and switching harness
 keeps the same contract.
 
 Every run needs the same three things: `AGENTS.md` at the host root (the
-contract), `roster.conf` (the roster), and the brief at
-`roleworks/.crew/tasks/<task>/brief.md`.
+contract), `roster.conf` (the roster), and the brief at `.crew/tasks/<task>/brief.md` at the
+host root.
 
 ## Harness families
 
@@ -48,7 +48,7 @@ host's own files.
 Every handoff is a file, never a pasted conversation
 ([`guardrails.md`](./guardrails.md) §6):
 
-1. The Captain writes `roleworks/.crew/tasks/<task>/brief.md`.
+1. The Captain writes `.crew/tasks/<task>/brief.md` at the host root.
 2. The human starts the next role's session and names that path plus the
    acceptance command.
 3. The role writes `test-report.md` or `review.md` in the same folder and runs

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Scaffold: `scripts/hire.sh` copies this file to a host project's root as
-`AGENTS.md` and replaces every `<project>` below. Copy it once, when you hire the
+`AGENTS.md` and replaces every `<project>` and `<crew>` below. Copy it once, when you hire the
 crew; do not re-copy it on upgrade. In the crew repository it is installer input
 only; see `CREW.md` for the crew's own contract.
 
@@ -16,12 +16,13 @@ and skills go in the optional `crew-local/` overlay, at the same relative paths;
 a name present in both resolves to the overlay.
 
 Task scratch — briefs, test reports and review notes — goes in
-`roleworks/.crew/tasks/<task>/`: git-ignored, never committed, and lost on a
+`.crew/tasks/<task>/` at this root, outside the crew folder: git-ignored by the
+block `scripts/hire.sh` adds to `.gitignore`, never committed, and lost on a
 clone. Durable decisions belong in this project's `docs/decisions/`.
 
 The folder is **pinned to a tag**. Upgrading means moving that pin in this
 project, not editing the folder: an edit to a tracked file there is replaced on
-the next pin move. `git -C roleworks describe --tags` names the version you are
+the next pin move. `git -C <crew> describe --tags` names the version you are
 running, and `roleworks/CHANGELOG.md` says when a host-owned file needs a hand
 edit. What the crew owns versus what this project owns, and what to read first:
 `roleworks/docs/hiring.md`.
@@ -52,6 +53,9 @@ Only one command is guaranteed to exist. Run it before claiming work is done:
 ./scripts/verify.sh      # runs the checks this project and its crew actually have
 ```
 
+`bash scripts/verify.sh` is the same command, for a copy that lost the executable
+bit. Use `./scripts/verify.sh` in docs and reports.
+
 It runs the crew's checks against this project and discovers the project's own
 tooling. Optional checks report `skipped` when they cannot run; a skip is never a
 pass, and the verdict prints each one under `NOT PROVEN:`. `REQUIRE_TOOLING=1`
@@ -60,6 +64,18 @@ secrets or license scan; `--list` /
 `--only <check>` select checks. Add your own checks in `scripts/verify.d/`
 (name-ordered `*.sh`, exit 0 ok / 3 skipped / anything else failed); do not edit
 the wrapper.
+
+## First change
+
+Do this once, before the first task. It takes one short session:
+
+1. Fill in the layout above and the commands below for this project.
+2. Write `docs/architecture.md`: what this project is, and how its parts fit.
+3. Wire the project's own lint, typecheck and test commands, then make
+   `REQUIRE_TOOLING=1 ./scripts/verify.sh` exit `0`. Until then a green run only
+   proves the crew's own checks.
+4. Run `./scripts/verify.sh` and keep the verdict in your first report. Every
+   check it did not run is printed under `NOT PROVEN:`.
 
 ## Working as a team
 
@@ -71,6 +87,20 @@ Inspector is never the author of the change under review.
 ```
 Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Dispatcher
 ```
+
+**Take one role, and only that role.** Roles are assigned, never assumed: the
+human names your role when the session starts. If no role is named, ask which one
+you are; the Captain is the safe default, because it routes work and writes no
+production code. Then read `roleworks/agents/roles/<role>.md` and do what it says.
+An agent holds one role per task unless the Captain names the roles it combines —
+never Builder with Inspector.
+
+**Route the work; do not carry it.** A request becomes a task brief, and each
+step ends with the artifact the next role reads. If you cannot start the next
+role in this session, write the artifact, give its path, and stop: the human
+starts the next session with that path and the acceptance command. An agent that
+implements, tests and approves its own change has skipped the team, and the
+Inspector's independence is the reason the team exists.
 
 Each handoff carries an artifact: plan, diff, test report, or review notes. No
 verbal handoffs. Skills are opt-in, not ambient: load the skill named for the

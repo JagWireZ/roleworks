@@ -44,7 +44,7 @@ being enough.
 ## Artifact you hand off
 
 A report, not a verbal verdict. Write it to
-`<crew_dir>/.crew/tasks/<task>/acceptance-report.md` from
+`.crew/tasks/<task>/acceptance-report.md` from
 `agents/prompts/acceptance-report.md`, then run
 `bash <crew_dir>/scripts/check-handoff.sh <report>` on it.
 
@@ -84,7 +84,7 @@ spend; those stay with the human (`docs/guardrails.md` §2).
 
 ## Done when
 
-- The report is at `<crew_dir>/.crew/tasks/<task>/acceptance-report.md`, its
+- The report is at `.crew/tasks/<task>/acceptance-report.md`, its
   `Verdict:` line matches Ready, Blocked, or Incomplete, and
   `scripts/check-handoff.sh` exits 0 on it.
 - The result names the version and environment tested.

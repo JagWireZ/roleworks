@@ -201,13 +201,13 @@ fi
 # Hiring a crew -------------------------------------------------------------
 if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md" ] &&
   [ -f "$root/agents/templates/verify.host.sh" ]; then
-  hire_fixture() { # dir -- a host git root that contains a minimal crew folder
-    local d="$1"
-    mkdir -p "$d/crew/scripts" "$d/crew/agents/templates"
-    cp "$root/scripts/hire.sh" "$d/crew/scripts/"
+  hire_fixture() { # dir [crew folder name] -- a host git root with a minimal crew
+    local d="$1" name="${2:-crew}"
+    mkdir -p "$d/$name/scripts" "$d/$name/agents/templates"
+    cp "$root/scripts/hire.sh" "$d/$name/scripts/"
     cp "$root/agents/templates/AGENTS.host.md" "$root/agents/templates/verify.host.sh" \
-      "$d/crew/agents/templates/"
-    printf '# fixture crew\n' >"$d/crew/CREW.md"
+      "$d/$name/agents/templates/"
+    printf '# fixture crew\n' >"$d/$name/CREW.md"
     git -C "$d" init -q -b master
   }
 
@@ -237,6 +237,67 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: the default roster carries the model labels as comments" \
     '^# model\.all=$' "$(cat "$d/roster.conf" 2>/dev/null)"
+  expect_contains "hire: the default roster names the optional stack_notes key" \
+    '^# stack_notes=$' "$(cat "$d/roster.conf" 2>/dev/null)"
+  expect_contains "hire: the default roster names the optional layout key" \
+    '^# layout=' "$(cat "$d/roster.conf" 2>/dev/null)"
+  expect_contains "hire: the host ignores task scratch at its root" \
+    '^\.crew/$' "$(cat "$d/.gitignore" 2>/dev/null)"
+  expect_contains "hire: an unversioned crew folder is named as such" \
+    'crew version unknown' "$out"
+  out="$(cd "$d" && bash crew/scripts/hire.sh 2>&1)"
+  rc=$?
+  expect_exit "hire: a second run is not refused" 0 "$rc" "$out"
+  if [ "$(grep -cF 'roleworks:scratch' "$d/.gitignore" 2>/dev/null)" = 1 ]; then
+    ok "hire: the .gitignore block is written once"
+  else
+    no "hire: the .gitignore block is written once"
+    dump "$(cat "$d/.gitignore" 2>/dev/null)"
+  fi
+
+  d="$work/hire-renamed"
+  mkdir -p "$d"
+  hire_fixture "$d" crew-kit
+  out="$(cd "$d" && bash crew-kit/scripts/hire.sh 2>&1)"
+  rc=$?
+  expect_exit "hire: a crew folder with another name is installed" 0 "$rc" "$out"
+  expect_contains "hire: the roster names the crew folder it found" \
+    '^crew_dir=crew-kit$' "$(cat "$d/roster.conf" 2>/dev/null)"
+  expect_not_contains "hire: no bare crew name is left in the host contract" \
+    'roleworks' "$(cat "$d/AGENTS.md" 2>/dev/null)"
+  expect_contains "hire: the host contract names the real crew folder" \
+    'git -C crew-kit describe' "$(cat "$d/AGENTS.md" 2>/dev/null)"
+
+  d="$work/hire-elsewhere"
+  mkdir -p "$d/x"
+  hire_fixture "$d/x" crew
+  git -C "$d" init -q -b master
+  out="$(cd "$d" && PROJECT_ROOT="$d" bash "$d/x/crew/scripts/hire.sh" 2>&1)"
+  rc=$?
+  expect_exit "hire: a crew that is not a direct child of the root is refused" 1 "$rc" "$out"
+  expect_contains "hire: the refusal names the expected parent folder" 'direct child' "$out"
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ]; then
+    ok "hire: that refusal writes nothing at the root"
+  else
+    no "hire: that refusal writes nothing at the root"
+  fi
+
+  d="$work/hire-own-wrapper"
+  mkdir -p "$d"
+  hire_fixture "$d"
+  mkdir -p "$d/scripts"
+  printf 'printf "host own checks\\n"\n' >"$d/scripts/verify.sh"
+  out="$(cd "$d" && bash crew/scripts/hire.sh 2>&1)"
+  rc=$?
+  expect_exit "hire: an existing verify.sh it did not write is refused" 1 "$rc" "$out"
+  expect_contains "hire: the refusal names verify.d/ as the route" 'verify\.d/' "$out"
+  expect_contains "hire: the refused run leaves the host script alone" \
+    'host own checks' "$(cat "$d/scripts/verify.sh")"
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/.gitignore" ]; then
+    ok "hire: the wrapper refusal writes nothing"
+  else
+    no "hire: the wrapper refusal writes nothing"
+  fi
 
   d="$work/hire-existing"
   mkdir -p "$d"
@@ -812,6 +873,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   out="$(cd "$d" && bash roleworks/scripts/hire.sh 2>&1)"
   rc=$?
   expect_exit "e2e: hire into an empty repository" 0 "$rc" "$out"
+  expect_contains "e2e: the hire validated the roster it wrote" 'roster\.conf is valid' "$out"
   out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
   rc=$?
   expect_exit "e2e: the hired host passes its gate" 0 "$rc" "$out"
@@ -848,13 +910,13 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   # answers only the scratch question.
   git -C "$d" add -A
   git -C "$d" commit -qm layout
-  mkdir -p "$d/roleworks/.crew/tasks/t"
-  printf 'brief\n' >"$d/roleworks/.crew/tasks/t/brief.md"
-  status="$(git -C "$d/roleworks" status --porcelain)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf 'brief\n' >"$d/.crew/tasks/t/brief.md"
+  status="$(git -C "$d" status --porcelain)"
   if [ -z "$status" ]; then
-    ok "e2e: task scratch stays git-ignored"
+    ok "e2e: task scratch at the host root stays git-ignored"
   else
-    no "e2e: task scratch stays git-ignored"
+    no "e2e: task scratch at the host root stays git-ignored"
     dump "$status"
   fi
 else

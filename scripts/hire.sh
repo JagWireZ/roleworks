@@ -3,12 +3,20 @@
 #
 # It writes the host-owned files once and nothing else:
 #   roster.conf         the documented default roster
+#   .gitignore         one marked block that ignores task scratch
 #   scripts/verify.sh  the thin host wrapper
 #   AGENTS.md          the host contract when absent; a marked block appended to
 #                      an existing AGENTS.md otherwise
 # It never overwrites `roster.conf` or `scripts/verify.sh`, never creates the
 # optional overlay, never writes inside the crew folder, makes no commit and
 # needs no network.
+#
+# It refuses a root it cannot hire correctly, instead of writing a half install:
+# a folder that is not a git worktree root, a crew folder that is not a direct
+# child of it, and an existing `scripts/verify.sh` it did not write. Every write
+# is checked, so a file it could not write stops the run with exit 1. At the end
+# it runs the crew's `check-crew.sh` when the crew ships it, so a roster this
+# crew cannot accept fails here, not in the first gate run.
 #
 # usage: scripts/hire.sh [--dry-run]
 #
@@ -21,7 +29,7 @@ set -uo pipefail
 
 usage() {
   printf 'usage: %s [--dry-run]\n\n' "$0"
-  printf 'Writes roster.conf, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
+  printf 'Writes roster.conf, .gitignore, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
 }
 
 dry_run=0
@@ -40,6 +48,15 @@ while [ "$#" -gt 0 ]; do
   esac
   shift
 done
+
+# require_written <file> -- a write that produced nothing is a failed hire, not a
+# quiet success. Every write below ends with this.
+require_written() {
+  [ -s "$1" ] && return 0
+  printf 'error: could not write %s\n' "$1" >&2
+  printf 'Check the permissions of %s and run this again.\n' "$(dirname -- "$1")" >&2
+  exit 1
+}
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)" || exit 1
 CREW_ROOT="$(cd -- "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd -P)" || exit 1
@@ -76,7 +93,46 @@ crew_name="$(basename -- "$CREW_ROOT")"
 project_name="$(basename -- "$PROJECT_ROOT")"
 roles="captain builder gauntlet inspector sentinel scribe scout dispatcher"
 
+# The wrapper finds the crew as <project>/<crew folder>. A crew somewhere else in
+# the tree installs files that cannot run, so refuse before writing any.
+if [ "$(dirname -- "$CREW_ROOT")" != "$PROJECT_ROOT" ]; then
+  printf 'error: the crew folder is not a direct child of PROJECT_ROOT: %s\n' "$CREW_ROOT" >&2
+  printf 'The host wrapper looks for %s/%s/, so the crew must sit there.\n' \
+    "$PROJECT_ROOT" "$crew_name" >&2
+  printf 'Move the crew to that path, or set PROJECT_ROOT to the folder that contains it.\n' >&2
+  exit 1
+fi
+
+# An existing `scripts/verify.sh` this installer did not write hides the crew's
+# checks behind the host's own script: the hire would look successful and prove
+# nothing. Refuse before writing anything.
+wrapper="$PROJECT_ROOT/scripts/verify.sh"
+wrapper_is_ours=0
+if [ -e "$wrapper" ]; then
+  if grep -qE 'crew-host-wrapper|CREW_MODE=host' "$wrapper"; then
+    wrapper_is_ours=1
+  else
+    printf 'error: scripts/verify.sh exists and is not the crew wrapper: %s\n' "$wrapper" >&2
+    printf 'Left alone, this file hides the crew checks behind your own script.\n' >&2
+    printf 'How to fix it:\n' >&2
+    printf '  1. Move your checks into scripts/verify.d/ (one *.sh per check; the\n' >&2
+    printf '     wrapper runs them all, in name order).\n' >&2
+    printf '  2. Move the current script aside, then run this installer again.\n' >&2
+    printf '  3. Run ./scripts/verify.sh and read the verdict.\n' >&2
+    exit 1
+  fi
+fi
+
 printf 'hire: crew at %s\n' "$CREW_ROOT"
+crew_tag=""
+if [ "$(git -C "$CREW_ROOT" rev-parse --show-toplevel 2>/dev/null || true)" = "$CREW_ROOT" ]; then
+  crew_tag="$(git -C "$CREW_ROOT" describe --tags --always 2>/dev/null || true)"
+fi
+if [ -n "$crew_tag" ]; then
+  printf 'hire: crew version %s\n' "$crew_tag"
+else
+  printf 'hire: crew version unknown (not its own git checkout)\n'
+fi
 printf 'hire: host %s\n' "$PROJECT_ROOT"
 if [ "$dry_run" -eq 1 ]; then
   printf 'dry run: nothing will be written\n'
@@ -111,18 +167,51 @@ skills.dispatcher=prepare-release
 max_attempts=3
 max_turns=40
 
+# Optional stack notes, from $crew_name/agents/skills/stacks/: node or python.
+# stack_notes=
+
+# Optional: the top-level paths this project requires. Unset, an unlisted
+# top-level folder is a notice; set, every folder must be listed here.
+# layout=src tests docs
+
 # Optional model labels: one word per role, a label for the harness, not a
 # setting the crew can apply. Uncomment the ones this project records.
 # model.all=
 EOF
       for role in $roles; do printf '# model.%s=\n' "$role"; done
     } >"$conf"
+    require_written "$conf"
+  fi
+fi
+
+# .gitignore -----------------------------------------------------------------
+# Task scratch lives at the host root now, so the host must ignore it. One marked
+# block, written once, never duplicated.
+ignore="$PROJECT_ROOT/.gitignore"
+scratch_marker='roleworks:scratch'
+if [ -e "$ignore" ] && grep -qF "$scratch_marker" "$ignore"; then
+  printf '  keep    .gitignore (task scratch already ignored)\n'
+else
+  if [ -e "$ignore" ]; then
+    printf '  append  .gitignore (task scratch)\n'
+  else
+    printf '  write   .gitignore (task scratch)\n'
+  fi
+  if [ "$dry_run" -eq 0 ]; then
+    {
+      [ -e "$ignore" ] && [ -n "$(tail -c 1 "$ignore" 2>/dev/null)" ] && printf '\n'
+      cat <<'EOF'
+# roleworks:scratch: task scratch from the crew (briefs, test reports, review
+# notes). Never committed; durable decisions belong in docs/decisions/.
+.crew/
+EOF
+    } >>"$ignore"
+    require_written "$ignore"
   fi
 fi
 
 # scripts/verify.sh ---------------------------------------------------------
-wrapper="$PROJECT_ROOT/scripts/verify.sh"
-if [ -e "$wrapper" ]; then
+if [ "$wrapper_is_ours" -eq 1 ]; then
   printf '  keep    scripts/verify.sh (exists; not overwritten)\n'
 else
   printf '  write   scripts/verify.sh (host wrapper)\n'
@@ -130,6 +219,7 @@ else
     mkdir -p "$PROJECT_ROOT/scripts"
     cp "$templates/verify.host.sh" "$wrapper"
     chmod +x "$wrapper"
+    require_written "$wrapper"
   fi
 fi
 
@@ -152,8 +242,10 @@ EOF
 if [ ! -e "$agents_md" ]; then
   printf '  write   AGENTS.md (from the crew scaffold, for %s)\n' "$project_name"
   if [ "$dry_run" -eq 0 ]; then
-    sed -e "s|roleworks/|$crew_name/|g" -e "s|<project>|$project_name|g" \
+    sed -e "s|roleworks/|$crew_name/|g" -e "s|<crew>|$crew_name|g" \
+      -e "s|<project>|$project_name|g" \
       "$templates/AGENTS.host.md" >"$agents_md"
+    require_written "$agents_md"
   fi
 elif grep -qF 'roleworks:begin' "$agents_md"; then
   printf '  keep    AGENTS.md (already carries the crew block)\n'
@@ -162,13 +254,27 @@ else
   if [ "$dry_run" -eq 0 ]; then
     printf '\n' >>"$agents_md"
     block >>"$agents_md"
+    require_written "$agents_md"
   fi
 fi
 
 printf '\n'
 if [ "$dry_run" -eq 1 ]; then
   printf 'dry run: nothing written.\n'
-else
-  printf 'hired. Next: review roster.conf, rewrite AGENTS.md for this project, then run\n'
-  printf '  bash scripts/verify.sh\n'
+  exit 0
 fi
+
+# The install is proven here, not in the first gate run.
+validator="$CREW_ROOT/scripts/check-crew.sh"
+if [ -f "$validator" ]; then
+  if ! PROJECT_ROOT="$PROJECT_ROOT" bash "$validator"; then
+    printf 'hire: the roster written above does not validate against this crew.\n' >&2
+    printf 'Fix the lines it names, or move the crew folder, then hire again.\n' >&2
+    exit 1
+  fi
+  printf '\n'
+fi
+
+printf 'hired. Next: review roster.conf, rewrite the project parts of AGENTS.md,\n'
+printf 'then run\n'
+printf '  ./scripts/verify.sh\n'

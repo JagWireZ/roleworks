@@ -50,8 +50,9 @@ my-project/
   wrapper, never the crew's copy.
 - `scripts/verify.d/*.sh` is the host's extension point: name-ordered checks with
   the same exit contract as the crew's.
-- `roleworks/.crew/tasks/<task>/` holds task scratch. It is git-ignored and
-  lost on a clone; durable decisions go in the host's `docs/decisions/`.
+- `.crew/tasks/<task>/` at the host root holds task scratch: git-ignored by the
+  block `hire.sh` writes, lost on a clone, and outside the vendor folder.
+  Durable decisions go in the host's `docs/decisions/`.
 - Ownership of every path is the table in [`hiring.md`](./hiring.md#what-you-own).
 
 ## Invariants

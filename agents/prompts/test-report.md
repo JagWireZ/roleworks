@@ -1,6 +1,6 @@
 # Test report — <task>
 
-Template. Copy this file to `<crew_dir>/.crew/tasks/<task>/test-report.md` and
+Template. Copy this file to `.crew/tasks/<task>/test-report.md` at the host root and
 replace every angle bracket. The task folder is scratch: git-ignored, never
 committed, lost on a clone. The four shapes below are what
 `bash <crew_dir>/scripts/check-handoff.sh <report>` looks for; keep them literal.

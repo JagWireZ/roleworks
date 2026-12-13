@@ -32,7 +32,7 @@ Owner role: any, at the end of its part.
 2. Put skipped checks in the State line. "Not run" is a fact about the state, and
    omitting it is how the next agent inherits a false assumption.
 
-3. Write the artifact to the task folder, `<crew_dir>/.crew/tasks/<task>/`:
+3. Write the artifact to the task folder, `.crew/tasks/<task>/` at the host root:
    `brief.md`, `test-report.md` or `review.md` (`docs/guardrails.md` §6). The
    folder is scratch — git-ignored, never committed, lost on a clone — so nothing
    extra is committed for the handoff; a durable decision goes to the host's

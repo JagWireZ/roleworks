@@ -1,6 +1,6 @@
 # Task brief — <outcome in five words>
 
-Template. Copy this file to `<crew_dir>/.crew/tasks/<task>/brief.md` and replace
+Template. Copy this file to `.crew/tasks/<task>/brief.md` at the host root and replace
 every angle bracket. This file is read-only input: the task folder is scratch,
 git-ignored and never committed. Delete any section that genuinely does not
 apply and say why in **State**; do not leave a placeholder behind.

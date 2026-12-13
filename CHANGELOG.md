@@ -9,7 +9,7 @@ Entries up to `0.3.0` describe the copy era and are kept as history. Read "a cop
 of the template" in them as "a pinned crew folder"; the hire story is
 [`docs/hiring.md`](./docs/hiring.md).
 
-## [Unreleased]
+## [0.10.0] — 2026-12-13
 
 The project is now **Roleworks**. Only the names changed: the layout, the config
 keys and the checks are the ones `0.9.0` shipped.
@@ -25,6 +25,27 @@ both in the same commit as the pin.
 - `crew_dir` defaults to `roleworks`, `scripts/hire.sh` writes `roster.conf`, and
   the block it appends to an existing `AGENTS.md` is marked
   `<!-- roleworks:begin/end -->`.
+- `scripts/hire.sh` refuses a host it cannot hire correctly, and writes nothing
+  in that case: a crew folder that is not a direct child of the project root, and
+  an existing `scripts/verify.sh` it did not write. Before this, a host's own
+  `verify.sh` was kept silently and the crew's checks never ran.
+- The installer checks every write, prints the installed crew version, and runs
+  `check-crew.sh` at the end, so a roster this crew cannot accept fails at the
+  install instead of in the first gate run. The `roster.conf` it writes names the
+  optional `stack_notes=` and `layout=` keys as comments.
+- Task scratch lives at the host root: `.crew/tasks/<task>/`, git-ignored by one
+  marked block the installer adds to the host's `.gitignore`. It used to live in
+  `roleworks/.crew/`, inside vendor content that the guardrails call read-only.
+- `agents/templates/AGENTS.host.md` gains a **First change** section and uses
+  `<crew>` for the crew folder name, so a renamed crew folder no longer leaves a
+  bare `roleworks` in the host's `AGENTS.md`. It also says how work moves: one
+  role per session, the role named by the human, the artifact as the handoff, and
+  no role doing another role's work.
+- The bootstrap path names one gate command, `./scripts/verify.sh`; README and
+  [`docs/hiring.md`](./docs/hiring.md) had mixed it with `bash scripts/verify.sh`,
+  and the README's "rewrite every `<project>` placeholder" step is gone with the
+  placeholders it named. The README also has a start-from-nothing block with
+  `git init`.
 
 ### Upgrade notes
 
@@ -35,6 +56,9 @@ both in the same commit as the pin.
   the next `hire.sh` run: replace the old one with the new one.
 - `crew-local/`, the keys and the commands keep their names. No host-owned file
   changes format.
+- Task scratch moved from `roleworks/.crew/` to `.crew/` at the host root. Move
+  the folder if it holds work you want, and add the `.gitignore` block by hand if
+  you hired before this version: `# roleworks:scratch`, then a `.crew/` line.
 
 ## [0.9.0] — 2026-12-12
 

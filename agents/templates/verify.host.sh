@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# crew-host-wrapper: scripts/hire.sh wrote this file. Keep it thin; your own
+# checks belong in scripts/verify.d/.
+#
 # Thin host wrapper: a host keeps this file as scripts/verify.sh.
 #
 # It resolves the host root, points PROJECT_ROOT at it, and runs the crew's own

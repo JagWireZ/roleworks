@@ -120,8 +120,8 @@ paths: `agents/roles/<role>.md`, `agents/skills/<skill>.md`,
 `agents/skills/stacks/<name>.md`. It is optional and never edited *into* the crew
 folder, where the next pin move would replace the edit.
 
-`<crew_dir>/.crew/` is not config and not overlay: it is git-ignored task
-scratch, never read by this validator and never committed.
+`.crew/` at the project root is not config and not overlay: it is git-ignored
+task scratch, never read by this validator and never committed.
 
 ## Exit status
 

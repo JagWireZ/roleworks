@@ -1,7 +1,7 @@
 # Acceptance report — <task>
 
-Template. Copy this file to `<crew_dir>/.crew/tasks/<task>/acceptance-report.md`
-and replace every angle bracket. The task folder is scratch: git-ignored, never
+Template. Copy this file to `.crew/tasks/<task>/acceptance-report.md` at the host
+root and replace every angle bracket. The task folder is scratch: git-ignored, never
 committed, lost on a clone. This is Scout's handoff: a report artifact, never a
 verbal verdict (`docs/guardrails.md` §6). The four shapes below are what
 `bash <crew_dir>/scripts/check-handoff.sh <report>` looks for; keep them literal.
