@@ -2,6 +2,8 @@
 
 *Your software crew, from build to launch.*
 
+![The Roleworks crew of robots working at a conference table](./docs/images/team.png)
+
 Roleworks is a crew of AI coding agents you hire into a project you already
 own. You pin it as a `roleworks/` git submodule and run one installer; the
 project gains a written contract for agents, checkable guardrails, and staffed

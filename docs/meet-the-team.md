@@ -12,7 +12,7 @@ contract.
 
 ## Captain · Orchestrator
 
-![Captain wearing a navy cap and assigning work on a task board](avatars/captain.png)
+![Captain wearing a navy cap and assigning work on a task board](images/captain.png)
 
 Captain works out what success looks like: scope, acceptance criteria, and who
 needs to be involved. It assigns the work and coordinates the handoffs.
@@ -21,7 +21,7 @@ needs to be involved. It assigns the work and coordinates the handoffs.
 
 ## Builder · Implementer
 
-![Builder using a driver to assemble a component](avatars/builder.png)
+![Builder using a driver to assemble a component](images/builder.png)
 
 Builder reads the surrounding code, makes the scoped change, and runs the
 relevant checks.
@@ -30,7 +30,7 @@ relevant checks.
 
 ## Gauntlet · Tester
 
-![Gauntlet running a diagnostic with pass, skip, and fail indicators](avatars/gauntlet.png)
+![Gauntlet running a diagnostic with pass, skip, and fail indicators](images/gauntlet.png)
 
 Gauntlet checks the change against the acceptance criteria, exercises edge cases,
 and looks for regressions.
@@ -40,7 +40,7 @@ skipped.
 
 ## Inspector · Reviewer
 
-![Inspector examining a change list with a magnifying glass](avatars/inspector.png)
+![Inspector examining a change list with a magnifying glass](images/inspector.png)
 
 Inspector reviews Builder's diff independently: correctness, scope, and whether
 the change weakens a guardrail.
@@ -49,7 +49,7 @@ the change weakens a guardrail.
 
 ## Sentinel · Security
 
-![Sentinel checking a keycard at an access-control terminal](avatars/sentinel.png)
+![Sentinel checking a keycard at an access-control terminal](images/sentinel.png)
 
 Sentinel reviews dependencies, secrets, configuration, permissions and data
 exposure, and explains how to address each blocker.
@@ -58,7 +58,7 @@ exposure, and explains how to address each blocker.
 
 ## Scribe · Docs Keeper
 
-![Scribe writing an annotation in an open notebook](avatars/scribe.png)
+![Scribe writing an annotation in an open notebook](images/scribe.png)
 
 Scribe updates the docs a change affects and records significant decisions,
 including why the team made them.
@@ -67,7 +67,7 @@ including why the team made them.
 
 ## Scout · User Acceptance Tester
 
-![Scout following a setup guide at a clean workstation](avatars/scout.png)
+![Scout following a setup guide at a clean workstation](images/scout.png)
 
 Scout starts from a clean environment with the release candidate and the docs a
 user receives. It follows setup as written, completes the main workflow, and
@@ -79,7 +79,7 @@ environment tested, steps, expected and actual results, and suggested fixes.
 
 ## Dispatcher · Release
 
-![Dispatcher using a radio console to hand off a release for approval](avatars/dispatcher.png)
+![Dispatcher using a radio console to hand off a release for approval](images/dispatcher.png)
 
 Dispatcher confirms release readiness, prepares release notes and a rollback
 plan, and hands the release to the human owner.
