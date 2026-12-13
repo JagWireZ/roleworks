@@ -13,7 +13,7 @@ without a tag is invisible to a host. How a tag is gated and published:
 
 | Bump | May contain | What a host must do |
 | --- | --- | --- |
-| **Major** | A breaking change to the host contract: a renamed or removed `guild.conf` key, a changed default, a removed role or skill, a required new host-owned file, a renamed crew path | Read the upgrade notes and make the change with the pin move |
+| **Major** | A breaking change to the host contract: a renamed or removed `roster.conf` key, a changed default, a removed role or skill, a required new host-owned file, a renamed crew path | Read the upgrade notes and make the change with the pin move |
 | **Minor** | New roles, skills, stack notes, checks, docs and optional keys with safe defaults | Nothing, unless the changelog says a host-owned file needs a hand edit |
 | **Patch** | Fixes to messages, docs and checks that change no interface | Nothing |
 
@@ -21,7 +21,7 @@ without a tag is invisible to a host. How a tag is gated and published:
 changelog entry is then the authority. Every breaking change is marked
 **Breaking**.
 
-## What a minor may change in `guild.conf`
+## What a minor may change in `roster.conf`
 
 A minor may add a key with a default that preserves current behavior, add values
 a host can opt into, add checks and optional scanners, and change prose, messages
@@ -33,14 +33,14 @@ or `overlay_dir` defaults, require a new host-owned file without saying so under
 
 ## One crew version per host
 
-The tag checked out in `agent-guild/` **is** the version. No file records it and
+The tag checked out in `roleworks/` **is** the version. No file records it and
 no config declares it, so there is no range syntax and no compatibility window:
-`git -C agent-guild describe --tags` names what a host is running.
+`git -C roleworks describe --tags` names what a host is running.
 
 - **No config** reports `skipped` (exit 3) and is never a pass.
 - **A local edit** to a tracked crew file is the host's own business; it is
   simply replaced when the pin moves.
-- **`crew_version`** in an older `guild.conf` is accepted and ignored.
+- **`crew_version`** in an older `roster.conf` is accepted and ignored.
 
 ## Requirements
 
@@ -55,7 +55,7 @@ their binary is absent: `gitleaks` for secrets; `go-licenses`, `pip-licenses` or
 2. It keeps working for at least one minor release after that notice.
 3. It is removed in a major release, with an upgrade note naming the replacement.
 
-A path a host owns (`AGENTS.md`, `scripts/verify.sh`, `guild.conf`) is never
+A path a host owns (`AGENTS.md`, `scripts/verify.sh`, `roster.conf`) is never
 removed this way: it is written once and belongs to the host. Only the crew's own
 inputs and interfaces follow this policy.
 

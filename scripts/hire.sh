@@ -2,11 +2,11 @@
 # Hire the crew into a host project. Run once, after the crew folder is in place.
 #
 # It writes the host-owned files once and nothing else:
-#   guild.conf         the documented default roster
+#   roster.conf         the documented default roster
 #   scripts/verify.sh  the thin host wrapper
 #   AGENTS.md          the host contract when absent; a marked block appended to
 #                      an existing AGENTS.md otherwise
-# It never overwrites `guild.conf` or `scripts/verify.sh`, never creates the
+# It never overwrites `roster.conf` or `scripts/verify.sh`, never creates the
 # optional overlay, never writes inside the crew folder, makes no commit and
 # needs no network.
 #
@@ -21,7 +21,7 @@ set -uo pipefail
 
 usage() {
   printf 'usage: %s [--dry-run]\n\n' "$0"
-  printf 'Writes guild.conf, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
+  printf 'Writes roster.conf, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
 }
 
 dry_run=0
@@ -82,17 +82,17 @@ if [ "$dry_run" -eq 1 ]; then
   printf 'dry run: nothing will be written\n'
 fi
 
-# guild.conf ----------------------------------------------------------------
-conf="$PROJECT_ROOT/guild.conf"
+# roster.conf ----------------------------------------------------------------
+conf="$PROJECT_ROOT/roster.conf"
 if [ -e "$conf" ]; then
-  printf '  keep    guild.conf (exists; not overwritten)\n'
+  printf '  keep    roster.conf (exists; not overwritten)\n'
 else
-  printf '  write   guild.conf (%s roles)\n' \
+  printf '  write   roster.conf (%s roles)\n' \
     "$(printf '%s\n' $roles | wc -l | tr -d '[:space:]')"
   if [ "$dry_run" -eq 0 ]; then
     {
       cat <<EOF
-# guild.conf: the agent team only. No project facts.
+# roster.conf: the agent team only. No project facts.
 # Schema and validation: $crew_name/docs/crew-config.md
 crew_dir=$crew_name
 overlay_dir=crew-local
@@ -137,25 +137,25 @@ fi
 agents_md="$PROJECT_ROOT/AGENTS.md"
 block() {
   cat <<EOF
-<!-- agent-guild:begin -->
-## Agent Guild crew
+<!-- roleworks:begin -->
+## Roleworks crew
 
-This project is staffed through the Agent Guild crew in \`$crew_name/\`. Read
-\`AGENTS.md\` (this file) and \`guild.conf\` for the enabled roles and their
+This project is staffed through the Roleworks crew in \`$crew_name/\`. Read
+\`AGENTS.md\` (this file) and \`roster.conf\` for the enabled roles and their
 skills, then \`$crew_name/docs/hiring.md\` for what the crew owns versus what this
 project owns. Never edit the crew folder: project-specific roles and skills go in
-\`crew-local/\` at the crew's relative paths, and are named in \`guild.conf\`.
-<!-- agent-guild:end -->
+\`crew-local/\` at the crew's relative paths, and are named in \`roster.conf\`.
+<!-- roleworks:end -->
 EOF
 }
 
 if [ ! -e "$agents_md" ]; then
   printf '  write   AGENTS.md (from the crew scaffold, for %s)\n' "$project_name"
   if [ "$dry_run" -eq 0 ]; then
-    sed -e "s|agent-guild/|$crew_name/|g" -e "s|<project>|$project_name|g" \
+    sed -e "s|roleworks/|$crew_name/|g" -e "s|<project>|$project_name|g" \
       "$templates/AGENTS.host.md" >"$agents_md"
   fi
-elif grep -qF 'agent-guild:begin' "$agents_md"; then
+elif grep -qF 'roleworks:begin' "$agents_md"; then
   printf '  keep    AGENTS.md (already carries the crew block)\n'
 else
   printf '  append  AGENTS.md (marked crew block)\n'
@@ -169,6 +169,6 @@ printf '\n'
 if [ "$dry_run" -eq 1 ]; then
   printf 'dry run: nothing written.\n'
 else
-  printf 'hired. Next: review guild.conf, rewrite AGENTS.md for this project, then run\n'
+  printf 'hired. Next: review roster.conf, rewrite AGENTS.md for this project, then run\n'
   printf '  bash scripts/verify.sh\n'
 fi

@@ -32,7 +32,7 @@ stacks: any
   `any`. A role may only be configured with a skill that names it or says `any`.
 - `stacks:` stack notes that apply, from `agents/skills/stacks/`, or `any`.
 
-A skill listed in `guild.conf` with no block, an empty `owner:` or
+A skill listed in `roster.conf` with no block, an empty `owner:` or
 `stacks:` line, or an owner that does not match the configured role fails the
 `crew` check. The format and the keys are in
 [`../../docs/crew-config.md`](../../docs/crew-config.md).
@@ -60,7 +60,7 @@ same. Commands: [`stacks/python.md`](./stacks/python.md).
 
 ## Sequence for a host's first change
 
-Hire the crew first (`agent-guild/scripts/hire.sh`, see `docs/hiring.md`), then
+Hire the crew first (`roleworks/scripts/hire.sh`, see `docs/hiring.md`), then
 walk the thin loop in this order:
 
 1. `choose-stack`
@@ -74,7 +74,7 @@ walk the thin loop in this order:
 that authored and ran them.
 
 Do not hand-edit a skill in the crew folder: a local edit is lost on the next pin
-move. To change which skills a role uses, edit `skills.<role>` in `guild.conf`;
+move. To change which skills a role uses, edit `skills.<role>` in `roster.conf`;
 to replace a skill's contents, put a file of the same name in
 `crew-local/agents/skills/` and name it in the config. The overlay wins.
 

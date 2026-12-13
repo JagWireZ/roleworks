@@ -251,7 +251,7 @@ run_check "secrets" check_secrets
 # nothing could be inspected, which is a skip.
 run_check "licenses" bash "$SCRIPT_DIR/check-licenses.sh"
 
-# Crew config: validates the host's guild.conf against the crew
+# Crew config: validates the host's roster.conf against the crew
 # folder and the overlay (docs/crew-config.md). No config is exit 3, reported
 # skipped, so a host with no roster never reads as "validated". PROJECT_ROOT,
 # exported above by the wrapper or derived here, decides which config is checked.

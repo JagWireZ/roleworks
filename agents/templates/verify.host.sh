@@ -10,7 +10,7 @@
 # <host>/scripts/verify.sh and makes it executable. In the crew repository this
 # file is installer input only; it is never the crew's own verify script.
 #
-# The crew folder is named in one place, crew_dir in guild.conf. This wrapper
+# The crew folder is named in one place, crew_dir in roster.conf. This wrapper
 # does not parse that file: it finds the crew's own config validator (under the
 # documented default name, or any folder at this root that ships it) and asks it
 # for the effective value. The literal default below is the fallback for a host
@@ -21,7 +21,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)" || exit 1
 HOST_ROOT="$(cd -- "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd -P)" || exit 1
 
-crew_dir="agent-guild"
+crew_dir="roleworks"
 validator=""
 for candidate in "$HOST_ROOT/$crew_dir/scripts/check-crew.sh" "$HOST_ROOT"/*/scripts/check-crew.sh; do
   if [ -f "$candidate" ]; then
@@ -37,7 +37,7 @@ fi
 crew="$HOST_ROOT/$crew_dir"
 if [ ! -f "$crew/scripts/verify.sh" ]; then
   printf 'error: crew verify script not found: %s\n' "$crew/scripts/verify.sh" >&2
-  printf 'Install the crew at %s/, or set crew_dir in guild.conf.\n' "$crew_dir" >&2
+  printf 'Install the crew at %s/, or set crew_dir in roster.conf.\n' "$crew_dir" >&2
   exit 1
 fi
 

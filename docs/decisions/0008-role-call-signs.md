@@ -27,7 +27,7 @@ Roles carry a call sign as their identifier and their craft as a description:
 | `dispatcher` | Release |
 
 The call sign is lowercase everywhere a machine reads it: the file is
-`agents/roles/<call-sign>.md`, `guild.conf` enables `roles=captain builder …`,
+`agents/roles/<call-sign>.md`, `roster.conf` enables `roles=captain builder …`,
 and each skill's `owner:` header names the call sign. The Inspector floor is
 unchanged in meaning: `builder` without `inspector` fails the `crew` check, and
 the Inspector is never the author of the change under review.
@@ -36,7 +36,7 @@ the Inspector is never the author of the change under review.
 
 - `docs/template-history/` keeps the old craft names: it records how the
   template was built, not the current roster.
-- An adopter's existing `guild.conf` must rename its roles and `skills.<role>`
+- An adopter's existing `roster.conf` must rename its roles and `skills.<role>`
   keys, and any overlay skill header must rename its `owner:` value; until then
   the `crew` check fails on a missing role file or an owner that names no
   enabled role.

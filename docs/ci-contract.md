@@ -12,7 +12,7 @@ status it trusts. Providers are adapters, written in the host project.
 A pipeline is compliant when it:
 
 1. Runs the **host wrapper** `bash ./scripts/verify.sh` from the host root, on a
-   clean checkout. Never `agent-guild/scripts/verify.sh`: the crew's copy resolves
+   clean checkout. Never `roleworks/scripts/verify.sh`: the crew's copy resolves
    `PROJECT_ROOT` from its own location and would check the crew folder. Use
    `bash` explicitly — the executable bit does not survive every checkout.
 2. Treats the **exit status as the gate**: `0` passes, anything else fails the

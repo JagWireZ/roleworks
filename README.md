@@ -1,9 +1,9 @@
-# Agent Guild
+# Roleworks
 
 *Your software crew, from build to launch.*
 
-Agent Guild is a crew of AI coding agents you hire into a project you already
-own. You pin it as an `agent-guild/` git submodule and run one installer; the
+Roleworks is a crew of AI coding agents you hire into a project you already
+own. You pin it as a `roleworks/` git submodule and run one installer; the
 project gains a written contract for agents, checkable guardrails, and staffed
 roles that hand work to each other.
 
@@ -15,7 +15,7 @@ It ships no product code, no stack and no pipeline. Those stay yours.
 Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Dispatcher
 ```
 
-- **Roles are staffed, not assumed.** `guild.conf` names the team, and the
+- **Roles are staffed, not assumed.** `roster.conf` names the team, and the
   Inspector is never the author of the change it reviews.
 - **Every handoff is an artifact** — a brief, a diff, a test report, review
   notes. Nothing moves on a verbal summary.
@@ -27,30 +27,30 @@ Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Di
 
 ```bash
 cd my-project
-git submodule add <repo-url> agent-guild
-git -C agent-guild checkout "$(git -C agent-guild describe --tags --abbrev=0)"
-bash agent-guild/scripts/hire.sh
+git submodule add <repo-url> roleworks
+git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
+bash roleworks/scripts/hire.sh
 $EDITOR AGENTS.md                 # rewrite every <project> placeholder
 bash scripts/verify.sh
 ```
 
 `hire.sh` writes three host-owned files once and never overwrites them:
-`AGENTS.md` (the contract agents load), `guild.conf` (the roster) and a thin
+`AGENTS.md` (the contract agents load), `roster.conf` (the roster) and a thin
 `scripts/verify.sh` (the gate). Commit them with the submodule — a pin without
 the wrapper and the contract fails its first check.
 
-Not using submodules? Copy a tagged checkout into `agent-guild/` instead; the
+Not using submodules? Copy a tagged checkout into `roleworks/` instead; the
 commands are the same. Full host story: [`docs/hiring.md`](./docs/hiring.md).
 
 ## Use it
 
 1. Describe the change to **Captain**. It writes the task brief in
-   `agent-guild/.crew/tasks/<task>/brief.md` with scope and acceptance criteria.
+   `roleworks/.crew/tasks/<task>/brief.md` with scope and acceptance criteria.
 2. Each role you staff works from that brief and hands off its artifact.
 3. Run `bash scripts/verify.sh` before anyone says "done".
 4. Humans keep deploy, push, publish and spend.
 
-Configure the team in `guild.conf`
+Configure the team in `roster.conf`
 ([schema](./docs/crew-config.md)); add project-specific roles and skills in the
 optional `crew-local/` overlay rather than editing the crew folder.
 
@@ -59,8 +59,8 @@ optional `crew-local/` overlay rather than editing the crew folder.
 Moving the pin **is** the upgrade:
 
 ```bash
-git -C agent-guild fetch --tags
-git -C agent-guild checkout <tag>
+git -C roleworks fetch --tags
+git -C roleworks checkout <tag>
 bash scripts/verify.sh
 ```
 

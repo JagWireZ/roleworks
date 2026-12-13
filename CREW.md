@@ -1,6 +1,6 @@
 # CREW.md
 
-The contract for any AI agent working on **Agent Guild** itself — the crew, not a
+The contract for any AI agent working on **Roleworks** itself — the crew, not a
 project that hires it. Read this first, then [`README.md`](./README.md) and
 [`docs/guardrails.md`](./docs/guardrails.md).
 
@@ -47,8 +47,8 @@ that host's overlay.
 ```
 
 Every path above exists; `check-docs.sh` fails if a top-level path is missing or
-unlisted. A hired project keeps a smaller root: `AGENTS.md`, `guild.conf`, a thin
-`scripts/verify.sh`, the pinned `agent-guild/` folder and an optional
+unlisted. A hired project keeps a smaller root: `AGENTS.md`, `roster.conf`, a thin
+`scripts/verify.sh`, the pinned `roleworks/` folder and an optional
 `crew-local/` overlay. Who owns each, and what an upgrade does to it:
 `docs/hiring.md` § What you own.
 
@@ -105,7 +105,7 @@ skipped / anything else failed), never by editing the wrapper.
 
 ## Working as a team
 
-Agents are staffed by role from the project's `guild.conf` (`roles=`). Do not take
+Agents are staffed by role from the project's `roster.conf` (`roles=`). Do not take
 a role you were not given; request a handoff instead. The role floor holds
 whatever the config says: an Inspector whenever a Builder is enabled, and never
 the author of the change.

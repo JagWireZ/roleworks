@@ -15,7 +15,7 @@ touches their areas. Human gates are named below.
 ## State when this brief was written
 
 - Baseline: commit `<sha>`, `<clean | dirty>` tree.
-- Roster: `guild.conf` enables `<roles>`;
+- Roster: `roster.conf` enables `<roles>`;
   `./scripts/verify.sh --only crew` exits `<0, or the failure>`.
 - `<command>` currently `<what it does>` — quote the output, not a summary.
 - Relevant open decisions: `<decision record, or the blocking question>` — if one
@@ -23,7 +23,7 @@ touches their areas. Human gates are named below.
 
 ## Skills
 
-Resolved by the Captain from `guild.conf` before this brief was
+Resolved by the Captain from `roster.conf` before this brief was
 written: each enabled role's `skills.<role>` line plus `skills.all`, and the
 `stack_notes` entries, with the overlay (`overlay_dir`, default `crew-local/`)
 winning over the crew folder's copy. Load the skills named here:
@@ -36,7 +36,7 @@ Write the skill names only, plus the path when the overlay overrides a file
 (`crew-local/agents/skills/<skill>.md`); a reader should not have to derive them
 from the config. A role with no skills keeps its row and says `none`. Do not
 write "the appropriate skills" — that is not a handoff. The **Model** column
-copies `model.<role>` (or `model.all`) from `guild.conf`: a label for the
+copies `model.<role>` (or `model.all`) from `roster.conf`: a label for the
 harness, not a setting the crew applies.
 
 ## Declared paths

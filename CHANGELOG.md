@@ -2,12 +2,39 @@
 
 Written for hosts: each entry says what a host must do when it moves the pin,
 not what changed here. Versions follow SemVer, and the tag is the only place a
-version is recorded: the crew carries no version file, and `guild.conf` declares
+version is recorded: the crew carries no version file, and `roster.conf` declares
 no version.
 
 Entries up to `0.3.0` describe the copy era and are kept as history. Read "a copy
 of the template" in them as "a pinned crew folder"; the hire story is
 [`docs/hiring.md`](./docs/hiring.md).
+
+## [Unreleased]
+
+The project is now **Roleworks**. Only the names changed: the layout, the config
+keys and the checks are the ones `0.9.0` shipped.
+
+**Breaking.** The crew folder and the roster file are renamed, so a host moves
+both in the same commit as the pin.
+
+### Changed
+
+- The project and its crew folder are **Roleworks** and `roleworks/`.
+- The host roster is `roster.conf`. Its keys, schema, parser rules and validation
+  are unchanged ([`docs/crew-config.md`](./docs/crew-config.md)).
+- `crew_dir` defaults to `roleworks`, `scripts/hire.sh` writes `roster.conf`, and
+  the block it appends to an existing `AGENTS.md` is marked
+  `<!-- roleworks:begin/end -->`.
+
+### Upgrade notes
+
+- Move the crew folder to `roleworks/` and rename the roster to `roster.conf`;
+  otherwise `crew_dir` no longer resolves and the `crew` check fails. Re-run
+  `bash scripts/verify.sh` after the move.
+- An `AGENTS.md` that already carries the old marked block gets a second block on
+  the next `hire.sh` run: replace the old one with the new one.
+- `crew-local/`, the keys and the commands keep their names. No host-owned file
+  changes format.
 
 ## [0.9.0] — 2026-12-12
 
@@ -22,14 +49,14 @@ that treated a dirty crew folder as checked now states the consequence instead.
 
 - `.template-version`, the crew's own version file, and the `crew_version`
   comparison in the `crew` check. The checked-out tag is the version;
-  `git -C agent-guild describe --tags` names it.
+  `git -C roleworks describe --tags` names it.
 - `scripts/check-pin.sh` and the `pin` check, with the `CREW_CLEAN` switch. A
   host's edits to the crew folder are its own business: moving the pin replaces
   tracked files, and nothing in the gate reads the pin.
 
 ### Changed
 
-- `scripts/hire.sh` writes `guild.conf` without a version line and recognises a
+- `scripts/hire.sh` writes `roster.conf` without a version line and recognises a
   crew checkout by `CREW.md`; `scripts/check-crew.sh` accepts a legacy
   `crew_version` key and ignores it, so an existing roster keeps parsing.
 - The pages that treated a dirty pin as a checked condition now state the
@@ -55,9 +82,9 @@ that treated a dirty crew folder as checked now states the consequence instead.
 
 ### Upgrade notes
 
-- Nothing is required. Leave `crew_version` in `guild.conf` or delete it; both
+- Nothing is required. Leave `crew_version` in `roster.conf` or delete it; both
   parse. `CREW_CLEAN` is ignored.
-- Moving the pin is now `git -C agent-guild fetch --tags` and `git -C agent-guild
+- Moving the pin is now `git -C roleworks fetch --tags` and `git -C roleworks
   checkout <tag>`: there is no second file to edit and no mismatch to fix.
 - No host-owned file changes format. If you read the crew's own pages, they are
   shorter; the paths and commands they document are the same.
@@ -93,7 +120,7 @@ accepts. No check changed behavior.
 
 ### Upgrade notes
 
-- Set `crew_version=0.8.0` in `guild.conf`; a mismatch still fails the `crew`
+- Set `crew_version=0.8.0` in `roster.conf`; a mismatch still fails the `crew`
   check.
 - Nothing else: no key, default, role or check changed behavior. A host that
   staffs `scout` now gets an acceptance report at
@@ -111,10 +138,10 @@ accepts. No check changed behavior.
 
 ### Upgrade notes
 
-- Set `crew_version=0.7.0` in `guild.conf`; a mismatch still fails the `crew`
+- Set `crew_version=0.7.0` in `roster.conf`; a mismatch still fails the `crew`
   check.
 - Nothing else is required: an existing roster without `scout` stays valid. Add
-  `scout` to `roles=` in `guild.conf` to staff the new role.
+  `scout` to `roles=` in `roster.conf` to staff the new role.
 
 ## [0.6.0] — 2026-12-12
 
@@ -152,7 +179,7 @@ except the installer's refusal message.
 
 ### Upgrade notes
 
-- Set `crew_version=0.6.0` in `guild.conf`; a mismatch still fails the `crew`
+- Set `crew_version=0.6.0` in `roster.conf`; a mismatch still fails the `crew`
   check.
 - Nothing else: no key, default, role or check changed. A host hired at a
   worktree root, or at its repository root, needs no edit; a host that hit the
@@ -181,7 +208,7 @@ have a home, and a handoff report is checkable.
 - `scripts/check-handoff.sh <report>` enforces the four handoff slots (Verdict,
   command status, `Not run:`, artifact path), plus `agents/prompts/test-report.md`
   and `agents/prompts/review.md` as slot templates.
-- `guild.conf` accepts optional `model.all` and `model.<role>` labels: one word,
+- `roster.conf` accepts optional `model.all` and `model.<role>` labels: one word,
   validated only for shape and an enabled role, copied by the Captain into the
   brief. The installer writes them commented out.
 - `scripts/selftest.sh` gains an end-to-end fixture: hire into an empty repo, run
@@ -200,7 +227,7 @@ have a home, and a handoff report is checkable.
 
 ### Upgrade notes
 
-- Set `crew_version=0.5.0` in `guild.conf`; a mismatch still fails the `crew`
+- Set `crew_version=0.5.0` in `roster.conf`; a mismatch still fails the `crew`
   check.
 - Nothing to do for the model labels: they are optional and the installer writes
   them commented out.
@@ -208,7 +235,7 @@ have a home, and a handoff report is checkable.
   or pinned a branch, now sees it. Nothing fails unless `CREW_CLEAN=1` is set.
 - A skipped `secrets` or `licenses` scan now also appears under `NOT PROVEN:`.
   Set `REQUIRE_SCANNERS=1` in the pipeline when a skip must fail the build.
-- Task scratch belongs in `agent-guild/.crew/tasks/<task>/`; it is git-ignored
+- Task scratch belongs in `roleworks/.crew/tasks/<task>/`; it is git-ignored
   and lost on a clone, so a decision that must survive goes in `docs/decisions/`.
 
 ## [0.4.0] — 2026-12-12
@@ -219,12 +246,12 @@ is green again, and the host-facing prose matches what the scripts do.
 
 ### Added
 
-- `scripts/hire.sh`: the one-shot installer. It writes `guild.conf` and
+- `scripts/hire.sh`: the one-shot installer. It writes `roster.conf` and
   `scripts/verify.sh` once and never overwrites either, writes `AGENTS.md` when
   it is absent and appends a marked block when it exists, makes no commit and
   needs no network; `--dry-run` prints the plan and writes nothing. The manual
   equivalent is documented in `docs/hiring.md`.
-- `guild.conf` accepts an optional `layout=` list: a host that sets it requires
+- `roster.conf` accepts an optional `layout=` list: a host that sets it requires
   every listed path to exist and every top-level folder to be listed; with the
   key unset, an unlisted top-level folder is a notice. Crew mode stays strict in
   both directions. Schema: `docs/crew-config.md`.
@@ -243,7 +270,7 @@ is green again, and the host-facing prose matches what the scripts do.
   headers and the catalog all use the call signs; the Inspector floor keeps its
   meaning (`builder` requires `inspector`).
 - The documentation describes a crew **hired** into a host as a pinned
-  `agent-guild/` folder (`docs/decisions/0009`), not a template to copy. The
+  `roleworks/` folder (`docs/decisions/0009`), not a template to copy. The
   README, `CREW.md` and `docs/architecture.md` lead with the pin, not a clone.
 - The crew repository no longer ships `src/` or `tests/`. A host owns both, and
   the crew's `verify.sh` discovers the host's tooling from the host root.
@@ -274,9 +301,9 @@ is green again, and the host-facing prose matches what the scripts do.
 
 - The overwrite claim now matches the installer, in `README.md`,
   `docs/hiring.md`, `docs/architecture.md`, `scripts/hire.sh` and this file:
-  `guild.conf` and `scripts/verify.sh` are written once, `AGENTS.md` is appended
+  `roster.conf` and `scripts/verify.sh` are written once, `AGENTS.md` is appended
   to when it already exists.
-- The block `hire.sh` appends sends a host agent to `AGENTS.md`, `guild.conf`
+- The block `hire.sh` appends sends a host agent to `AGENTS.md`, `roster.conf`
   and the crew's `docs/hiring.md`; it no longer points at `CREW.md`, the crew's
   own maintenance contract, which a host does not read.
 - `bash scripts/check-docs.sh` exited 1 on a clean tree whenever git-ignored
@@ -287,18 +314,18 @@ is green again, and the host-facing prose matches what the scripts do.
 
 ### Upgrade notes
 
-- Set `crew_version=0.4.0` in `guild.conf`: it must equal the crew folder's
+- Set `crew_version=0.4.0` in `roster.conf`: it must equal the crew folder's
   `.template-version`, and a mismatch fails the `crew` check.
 - Layout enforcement is looser by default in host mode: an unlisted top-level
   folder now prints a notice instead of failing `check-docs.sh`. To keep the
-  previous rule, list every top-level folder in `layout=` in `guild.conf`
+  previous rule, list every top-level folder in `layout=` in `roster.conf`
   (`layout=src tests`, and so on); every listed path must then exist.
-- Rename the values in `guild.conf`: `roles=`, every `skills.<role>` key, and
+- Rename the values in `roster.conf`: `roles=`, every `skills.<role>` key, and
   any overlay skill's `owner:` line. The old craft names are gone, so a stale
   roster fails the `crew` check rather than silently staffing nobody.
 - Nothing else is renamed: `.template-version`, `agents/templates/` and
   `docs/template-history/` keep their names. The first two are crew-internal; a
-  host acts on `crew_version` in `guild.conf`.
+  host acts on `crew_version` in `roster.conf`.
 - `hire.sh` is optional for an existing host. It writes only what is absent and
   appends a marked block to an existing `AGENTS.md`; `--dry-run` shows which.
 - `docs/template-history/` still uses the old craft names; it is history and
@@ -306,35 +333,34 @@ is green again, and the host-facing prose matches what the scripts do.
 
 ## [0.3.0] — 2026-12-10
 
-The project is now **Agent Guild**. Only the names changed: the layout, the config
-keys and the checks are the ones `0.2.0` shipped. Entries below use the current
-names throughout: each records what that version's work added, and no tag was
-ever created under any of them.
+Only the names changed: the layout, the config keys and the checks are the ones
+`0.2.0` shipped. Entries below use the current names throughout: each records
+what that version's work added, and no tag was ever created under any of them.
 
 ### Changed
 
-- The project and its crew folder are **Agent Guild** and `agent-guild/`.
-- The host roster is `guild.conf`. Its keys, schema, parser rules and validation
+- The crew folder is `roleworks/`.
+- The host roster is `roster.conf`. Its keys, schema, parser rules and validation
   are unchanged (`docs/crew-config.md`).
-- `crew_dir` defaults to `agent-guild`, and `crew_version` must equal
+- `crew_dir` defaults to `roleworks`, and `crew_version` must equal
   `.template-version`, now `0.3.0`.
 
 ### Upgrade notes
 
 No released version precedes this one: the tag is still the owner's gate, and no
 earlier name was ever tagged. If you are tracking the working tree, set
-`crew_version=0.3.0` in `guild.conf` and re-run `./scripts/verify.sh`; a
+`crew_version=0.3.0` in `roster.conf` and re-run `./scripts/verify.sh`; a
 `crew_version` that disagrees with `.template-version` fails the `crew` check.
 
 ## [0.2.0] — 2026-12-10
 
-The crew can now live inside an existing project as an `agent-guild/`
+The crew can now live inside an existing project as a `roleworks/`
 subfolder instead of replacing that project's tree. Submodule, clone and plain
 copy all use the same layout and the same commands.
 
 ### Added
 
-- `guild.conf`: the host's roster — `crew_version`, `crew_dir`,
+- `roster.conf`: the host's roster — `crew_version`, `crew_dir`,
   `overlay_dir`, `roles`, `skills.<role>`, `skills.all`, `stack_notes`,
   `max_attempts`, `max_turns`. Schema and parser rules: `docs/crew-config.md`.
 - `scripts/check-crew.sh`, wired into `verify.sh` as the `crew` check. It
@@ -381,13 +407,13 @@ Moving a copy forward:
 1. Write your root `AGENTS.md` from `agents/templates/AGENTS.host.md`. The crew's
    old `AGENTS.md` is now `CREW.md` — rename it rather than keeping two
    contracts in one tree.
-2. Move the crew into `agent-guild/` (submodule, clone or copy; commands in
+2. Move the crew into `roleworks/` (submodule, clone or copy; commands in
    `README.md`). Keeping it at the repository root still works and still runs:
    the checks are project-root aware either way.
-3. Add `guild.conf` with `crew_version=0.2.0` and your roster.
+3. Add `roster.conf` with `crew_version=0.2.0` and your roster.
 4. If the crew moved, replace the root `scripts/verify.sh` with
    `agents/templates/verify.host.sh`; the crew's own scripts now live under
-   `agent-guild/scripts/`. A root-layout copy needs no change here.
+   `roleworks/scripts/`. A root-layout copy needs no change here.
 5. [Corrected 2026-12-12] The retired `TEMP-CHECKLIST.md` and
    `TEMP-REVIEW-ACTIONS.md` moved under `docs/template-history/`; leave that
    folder in place. It is crew-internal history, never read or edited by a host.

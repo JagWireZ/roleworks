@@ -20,7 +20,7 @@ cd "$PROJECT_ROOT" || exit 1
 # reach them (verify.sh exports both before it runs this file).
 unset PROJECT_ROOT
 unset CREW_MODE
-work="$(mktemp -d "${TMPDIR:-/tmp}/agent-guild-selftest.XXXXXX")" || {
+work="$(mktemp -d "${TMPDIR:-/tmp}/roleworks-selftest.XXXXXX")" || {
   printf 'selftest: could not create a temporary directory\n' >&2
   exit 1
 }
@@ -218,9 +218,9 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   rc=$?
   expect_exit "hire: a fresh host is installed" 0 "$rc" "$out"
   expect_not_contains "hire: the roster carries no version" '^crew_version=' \
-    "$(cat "$d/guild.conf" 2>/dev/null)"
+    "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: the roster points at the crew folder" \
-    '^crew_dir=crew$' "$(cat "$d/guild.conf" 2>/dev/null)"
+    '^crew_dir=crew$' "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: writes the host contract for this project" \
     'hire-fresh' "$(cat "$d/AGENTS.md" 2>/dev/null)"
   if [ -x "$d/scripts/verify.sh" ]; then
@@ -234,21 +234,21 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     no "hire: leaves the optional overlay absent"
   fi
   expect_not_contains "hire: model labels are written commented out" '^model\.' \
-    "$(cat "$d/guild.conf" 2>/dev/null)"
+    "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: the default roster carries the model labels as comments" \
-    '^# model\.all=$' "$(cat "$d/guild.conf" 2>/dev/null)"
+    '^# model\.all=$' "$(cat "$d/roster.conf" 2>/dev/null)"
 
   d="$work/hire-existing"
   mkdir -p "$d"
   hire_fixture "$d"
   printf '# AGENTS.md\n\n# mine\n' >"$d/AGENTS.md"
-  printf 'roles=captain\n' >"$d/guild.conf"
+  printf 'roles=captain\n' >"$d/roster.conf"
   out="$(cd "$d" && bash crew/scripts/hire.sh 2>&1)"
   rc=$?
   expect_exit "hire: an existing host is not refused" 0 "$rc" "$out"
-  expect_contains "hire: keeps an existing guild.conf" '^roles=captain$' "$(cat "$d/guild.conf")"
+  expect_contains "hire: keeps an existing roster.conf" '^roles=captain$' "$(cat "$d/roster.conf")"
   expect_contains "hire: keeps the host's own contract text" '^# mine$' "$(cat "$d/AGENTS.md")"
-  expect_contains "hire: appends a marked crew block" 'agent-guild:begin' "$(cat "$d/AGENTS.md")"
+  expect_contains "hire: appends a marked crew block" 'roleworks:begin' "$(cat "$d/AGENTS.md")"
   expect_not_contains "hire: the appended block never sends the reader to CREW.md" \
     'CREW\.md' "$(cat "$d/AGENTS.md")"
 
@@ -259,7 +259,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   rc=$?
   expect_exit "hire: --dry-run succeeds" 0 "$rc" "$out"
   expect_contains "hire: --dry-run says nothing is written" 'nothing' "$out"
-  if [ ! -e "$d/guild.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/scripts" ]; then
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/scripts" ]; then
     ok "hire: --dry-run writes nothing"
   else
     no "hire: --dry-run writes nothing"
@@ -303,14 +303,14 @@ fi
 # Host mode: a host checks its own docs, never the crew folder's -------------
 if [ -f "$root/scripts/check-docs.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md" ]; then
   d="$work/hostmode"
-  crew="$d/agent-guild"
+  crew="$d/roleworks"
   mkdir -p "$crew/scripts" "$crew/docs" "$d/scripts" "$d/crew-local"
   cp "$root/scripts/verify.sh" "$root/scripts/check-licenses.sh" \
     "$root/scripts/check-scope.sh" "$root/scripts/check-docs.sh" "$crew/scripts/"
   printf 'printf "SELFTEST RAN\\n"\n' >"$crew/scripts/selftest.sh"
   printf '# Crew docs\n\n[broken](./missing.md)\n' >"$crew/docs/index.md"
   cp "$root/agents/templates/AGENTS.host.md" "$d/AGENTS.md"
-  : >"$d/guild.conf"
+  : >"$d/roster.conf"
 
   out="$(PROJECT_ROOT="$d" bash "$crew/scripts/check-docs.sh" 2>&1)"
   rc=$?
@@ -346,9 +346,9 @@ fi
 if [ -f "$root/scripts/check-docs.sh" ]; then
   docs_fixture() { # host dir
     local dir="$1"
-    mkdir -p "$dir/agent-guild/scripts"
+    mkdir -p "$dir/roleworks/scripts"
     cp "$root/scripts/check-docs.sh" "$root/scripts/check-crew.sh" \
-      "$dir/agent-guild/scripts/"
+      "$dir/roleworks/scripts/"
     printf '# AGENTS.md\n\nFixture contract.\n' >"$dir/AGENTS.md"
     git -C "$dir" init -q -b master
   }
@@ -356,7 +356,7 @@ if [ -f "$root/scripts/check-docs.sh" ]; then
   d="$work/docs-prose"
   docs_fixture "$d"
   printf 'The H2 heading is ordinary prose here.\n' >"$d/notes.md"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "docs: a bare item ID with no checklist name passes" 0 "$rc" "$out"
   expect_contains "docs: a bare item ID is reported as a warning" 'warning:.*H2' "$out"
@@ -364,7 +364,7 @@ if [ -f "$root/scripts/check-docs.sh" ]; then
   d="$work/docs-stale"
   docs_fixture "$d"
   printf 'See TEMP-CHECKLIST.md item H3 for the retired step.\n' >"$d/plan.md"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "docs: a checklist name plus an item ID fails" 1 "$rc" "$out"
   expect_contains "docs: the stale reference names the file" 'plan\.md' "$out"
@@ -372,11 +372,11 @@ if [ -f "$root/scripts/check-docs.sh" ]; then
   d="$work/docs-untracked"
   docs_fixture "$d"
   printf 'Plain filename mentions pass: TEMP-REVIEW-ACTIONS.md.\n' >"$d/kept.md"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "docs: a plain checklist filename mention passes" 0 "$rc" "$out"
   printf '[broken](./missing.md)\n' >"$d/broken.md"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "docs: a new untracked document is still link-checked" 1 "$rc" "$out"
   expect_contains "docs: the broken link names the untracked file" 'broken\.md' "$out"
@@ -386,7 +386,7 @@ fi
 
 # Crew config validator ------------------------------------------------------
 # Every case builds its own roster and its own minimal crew tree, so nothing
-# depends on this repository's own guild.conf (there is none).
+# depends on this repository's own roster.conf (there is none).
 if [ -f "$root/scripts/check-crew.sh" ]; then
   crew_skill() { # dir name owner
     local dir="$1" name="$2" owner="$3"
@@ -413,7 +413,7 @@ if [ -f "$root/scripts/check-crew.sh" ]; then
   }
 
   crew_config() { # dir
-    cat >"$1/guild.conf" <<'CONF'
+    cat >"$1/roster.conf" <<'CONF'
 # fixture roster
 crew_dir=crew
 roles=captain builder inspector
@@ -446,11 +446,11 @@ CONF
   d="$work/crew-valid"
   crew_fixture "$d"
   crew_config "$d"
-  crew_case "a valid config passes" 0 "$d" 'guild\.conf is valid'
+  crew_case "a valid config passes" 0 "$d" 'roster\.conf is valid'
 
   d="$work/crew-none"
   crew_fixture "$d"
-  crew_case "no config is skipped with exit 3" 3 "$d" 'no guild\.conf'
+  crew_case "no config is skipped with exit 3" 3 "$d" 'no roster\.conf'
 
   d="$work/crew-print"
   crew_fixture "$d"
@@ -463,7 +463,7 @@ CONF
   d="$work/crew-print-slash"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'layout=src/ tests\n' >>"$d/guild.conf"
+  printf 'layout=src/ tests\n' >>"$d/roster.conf"
   out="$(cd "$d" && bash scripts/check-crew.sh --print layout 2>&1)"
   rc=$?
   expect_exit "crew: --print accepts a layout list" 0 "$rc" "$out"
@@ -488,110 +488,110 @@ CONF
   d="$work/crew-role"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^roles=.*/roles=captain builder inspector ghost/'
-  crew_case "a role with no file fails" 1 "$d" 'guild\.conf:[0-9]+: .*ghost'
+  crew_edit "$d/roster.conf" 's/^roles=.*/roles=captain builder inspector ghost/'
+  crew_case "a role with no file fails" 1 "$d" 'roster\.conf:[0-9]+: .*ghost'
 
   d="$work/crew-skill"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^skills.builder=.*/skills.builder=add-feature ghost-skill/'
-  crew_case "a skill that does not exist fails" 1 "$d" 'guild\.conf:[0-9]+: .*ghost-skill'
+  crew_edit "$d/roster.conf" 's/^skills.builder=.*/skills.builder=add-feature ghost-skill/'
+  crew_case "a skill that does not exist fails" 1 "$d" 'roster\.conf:[0-9]+: .*ghost-skill'
 
   d="$work/crew-stack"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^stack_notes=.*/stack_notes=python/'
-  crew_case "a stack note that does not exist fails" 1 "$d" 'guild\.conf:[0-9]+: .*python'
+  crew_edit "$d/roster.conf" 's/^stack_notes=.*/stack_notes=python/'
+  crew_case "a stack note that does not exist fails" 1 "$d" 'roster\.conf:[0-9]+: .*python'
 
   d="$work/crew-inspector"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^roles=.*/roles=captain builder/'
-  crew_case "builder without inspector fails the floor" 1 "$d" 'guild\.conf:[0-9]+: .*Inspector floor'
+  crew_edit "$d/roster.conf" 's/^roles=.*/roles=captain builder/'
+  crew_case "builder without inspector fails the floor" 1 "$d" 'roster\.conf:[0-9]+: .*Inspector floor'
 
   d="$work/crew-attempts"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^max_attempts=.*/max_attempts=4/'
-  crew_case "max_attempts above the ceiling fails" 1 "$d" 'guild\.conf:[0-9]+: .*max_attempts 4'
+  crew_edit "$d/roster.conf" 's/^max_attempts=.*/max_attempts=4/'
+  crew_case "max_attempts above the ceiling fails" 1 "$d" 'roster\.conf:[0-9]+: .*max_attempts 4'
 
   d="$work/crew-turns"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^max_turns=.*/max_turns=forty/'
-  crew_case "a non-numeric max_turns fails" 1 "$d" 'guild\.conf:[0-9]+: .*max_turns must be a number'
+  crew_edit "$d/roster.conf" 's/^max_turns=.*/max_turns=forty/'
+  crew_case "a non-numeric max_turns fails" 1 "$d" 'roster\.conf:[0-9]+: .*max_turns must be a number'
 
   d="$work/crew-legacy-version"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'crew_version=0.2.0\n' >>"$d/guild.conf"
+  printf 'crew_version=0.2.0\n' >>"$d/roster.conf"
   crew_case "a legacy crew_version key is accepted and ignored" 0 "$d"
 
   d="$work/crew-dir"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^crew_dir=.*/crew_dir=missing-crew/'
-  crew_case "a missing crew_dir fails" 1 "$d" 'guild\.conf:[0-9]+: .*missing-crew'
+  crew_edit "$d/roster.conf" 's/^crew_dir=.*/crew_dir=missing-crew/'
+  crew_case "a missing crew_dir fails" 1 "$d" 'roster\.conf:[0-9]+: .*missing-crew'
 
   d="$work/crew-unknown"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'staffing=all\n' >>"$d/guild.conf"
-  crew_case "an unknown key fails" 1 "$d" 'guild\.conf:[0-9]+: .*staffing'
+  printf 'staffing=all\n' >>"$d/roster.conf"
+  crew_case "an unknown key fails" 1 "$d" 'roster\.conf:[0-9]+: .*staffing'
 
   d="$work/crew-owner"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/guild.conf" 's/^skills.builder=.*/skills.captain=add-feature/'
-  crew_case "a skill owned by another role fails" 1 "$d" 'guild\.conf:[0-9]+: .*declares owner'
+  crew_edit "$d/roster.conf" 's/^skills.builder=.*/skills.captain=add-feature/'
+  crew_case "a skill owned by another role fails" 1 "$d" 'roster\.conf:[0-9]+: .*declares owner'
 
   d="$work/crew-duplicate"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'roles=inspector\n' >>"$d/guild.conf"
-  crew_case "a duplicate key fails" 1 "$d" 'guild\.conf:[0-9]+: .*duplicate key'
+  printf 'roles=inspector\n' >>"$d/roster.conf"
+  crew_case "a duplicate key fails" 1 "$d" 'roster\.conf:[0-9]+: .*duplicate key'
 
   d="$work/crew-malformed"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'roles captain\n' >>"$d/guild.conf"
-  crew_case "a line that is not key=value fails" 1 "$d" 'guild\.conf:[0-9]+: .*neither a comment'
+  printf 'roles captain\n' >>"$d/roster.conf"
+  crew_case "a line that is not key=value fails" 1 "$d" 'roster\.conf:[0-9]+: .*neither a comment'
 
   d="$work/crew-url"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'overlay_dir=https://example.invalid/crew\n' >>"$d/guild.conf"
-  crew_case "a URL in a value fails" 1 "$d" 'guild\.conf:[0-9]+: .*URLs'
+  printf 'overlay_dir=https://example.invalid/crew\n' >>"$d/roster.conf"
+  crew_case "a URL in a value fails" 1 "$d" 'roster\.conf:[0-9]+: .*URLs'
 
   d="$work/crew-noheader"
   crew_fixture "$d"
   crew_config "$d"
   crew_edit "$d/crew/agents/skills/add-feature.md" '1,5d'
-  crew_case "a skill with no header fails" 1 "$d" 'guild\.conf:[0-9]+: .*has no <!-- crew-skill'
+  crew_case "a skill with no header fails" 1 "$d" 'roster\.conf:[0-9]+: .*has no <!-- crew-skill'
 
   d="$work/crew-badheader"
   crew_fixture "$d"
   crew_config "$d"
   crew_edit "$d/crew/agents/skills/add-feature.md" 's/^owner: builder$/owner: Builder!*/'
-  crew_case "a malformed owner header fails" 1 "$d" 'guild\.conf:[0-9]+: .*malformed owner'
+  crew_case "a malformed owner header fails" 1 "$d" 'roster\.conf:[0-9]+: .*malformed owner'
 
   d="$work/crew-model"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'model.all=sonnet\nmodel.builder=haiku\n' >>"$d/guild.conf"
-  crew_case "model labels validate" 0 "$d" 'guild\.conf is valid'
+  printf 'model.all=sonnet\nmodel.builder=haiku\n' >>"$d/roster.conf"
+  crew_case "model labels validate" 0 "$d" 'roster\.conf is valid'
 
   d="$work/crew-model-role"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'model.nobody=x\n' >>"$d/guild.conf"
-  crew_case "a model label for a role that is not enabled fails" 1 "$d" 'guild\.conf:[0-9]+: .*nobody'
+  printf 'model.nobody=x\n' >>"$d/roster.conf"
+  crew_case "a model label for a role that is not enabled fails" 1 "$d" 'roster\.conf:[0-9]+: .*nobody'
 
   d="$work/crew-model-words"
   crew_fixture "$d"
   crew_config "$d"
-  printf 'model.all=two words\n' >>"$d/guild.conf"
-  crew_case "a model label takes one word" 1 "$d" 'guild\.conf:[0-9]+: .*one word'
+  printf 'model.all=two words\n' >>"$d/roster.conf"
+  crew_case "a model label takes one word" 1 "$d" 'roster\.conf:[0-9]+: .*one word'
 
   d="$work/crew-overlay"
   crew_fixture "$d"
@@ -601,10 +601,10 @@ CONF
   {
     printf '<!-- crew-skill\nowner: gauntlet\nstacks: any\n-->\n\n# extra\n'
   } >"$d/overlay/agents/skills/extra.md"
-  printf 'overlay_dir=overlay\n' >>"$d/guild.conf"
-  crew_edit "$d/guild.conf" 's/^roles=.*/roles=captain builder inspector gauntlet/'
-  crew_edit "$d/guild.conf" 's/^skills.all=.*/skills.all=handoff extra/'
-  crew_case "the overlay supplies a role and a skill" 0 "$d" 'guild\.conf is valid'
+  printf 'overlay_dir=overlay\n' >>"$d/roster.conf"
+  crew_edit "$d/roster.conf" 's/^roles=.*/roles=captain builder inspector gauntlet/'
+  crew_edit "$d/roster.conf" 's/^skills.all=.*/skills.all=handoff extra/'
+  crew_case "the overlay supplies a role and a skill" 0 "$d" 'roster\.conf is valid'
 else
   skipped "crew config validator (scripts/check-crew.sh absent)"
 fi
@@ -614,32 +614,32 @@ fi
 # path must exist and every top-level folder must be listed.
 if [ -f "$root/scripts/check-docs.sh" ] && [ -f "$root/scripts/check-crew.sh" ]; then
   d="$work/layout"
-  mkdir -p "$d/agent-guild/scripts" "$d/src"
+  mkdir -p "$d/roleworks/scripts" "$d/src"
   cp "$root/scripts/check-docs.sh" "$root/scripts/check-crew.sh" \
-    "$d/agent-guild/scripts/"
+    "$d/roleworks/scripts/"
   printf '# AGENTS.md\n\nFixture contract.\n' >"$d/AGENTS.md"
-  printf 'crew_dir=agent-guild\n' >"$d/guild.conf"
+  printf 'crew_dir=roleworks\n' >"$d/roster.conf"
 
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "layout: an unlisted top-level folder passes when layout= is unset" 0 "$rc" "$out"
   expect_contains "layout: an unlisted folder is a notice, not a failure" \
     'notice: top-level path src/' "$out"
 
-  printf 'crew_dir=agent-guild\nlayout=src/\n' >"$d/guild.conf"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  printf 'crew_dir=roleworks\nlayout=src/\n' >"$d/roster.conf"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "layout: a trailing slash behaves like the bare name" 0 "$rc" "$out"
 
-  printf 'crew_dir=agent-guild\nlayout=src missing-path\n' >"$d/guild.conf"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  printf 'crew_dir=roleworks\nlayout=src missing-path\n' >"$d/roster.conf"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "layout: a listed path that does not exist fails" 1 "$rc" "$out"
   expect_contains "layout: the failure names the missing path" 'layout lists missing path missing-path' "$out"
 
-  printf 'crew_dir=agent-guild\nlayout=src\n' >"$d/guild.conf"
+  printf 'crew_dir=roleworks\nlayout=src\n' >"$d/roster.conf"
   mkdir -p "$d/tests"
-  out="$(PROJECT_ROOT="$d" bash "$d/agent-guild/scripts/check-docs.sh" 2>&1)"
+  out="$(PROJECT_ROOT="$d" bash "$d/roleworks/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "layout: an unlisted folder fails once layout= is set" 1 "$rc" "$out"
   expect_contains "layout: the failure names tests/" 'tests/' "$out"
@@ -783,13 +783,13 @@ if [ -f "$root/agents/templates/AGENTS.host.md" ] && [ -f "$root/CREW.md" ] &&
   else
     no "budget: the host scaffold stays under 200 lines (got $scaffold)"
   fi
-  # The Captain's set is these three files plus the installer's guild.conf; 40 of
+  # The Captain's set is these three files plus the installer's roster.conf; 40 of
   # the 800 lines are reserved for that file. docs/context-budget.md states both.
   crew_set=$((scaffold + $(wc -l <"$root/CREW.md" | tr -d ' ') + $(wc -l <"$root/docs/guardrails.md" | tr -d ' ')))
   if [ "$crew_set" -le 760 ]; then
-    ok "budget: the Captain's set fits its ceiling ($crew_set + guild.conf <= 800)"
+    ok "budget: the Captain's set fits its ceiling ($crew_set + roster.conf <= 800)"
   else
-    no "budget: the Captain's set fits its ceiling ($crew_set + guild.conf > 800)"
+    no "budget: the Captain's set fits its ceiling ($crew_set + roster.conf > 800)"
   fi
 else
   skipped "context budget (contract, CREW.md or guardrails.md absent)"
@@ -798,10 +798,10 @@ fi
 # End to end: hire into an empty repo, then add a source folder ---------------
 if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   d="$work/e2e"
-  mkdir -p "$d/agent-guild"
+  mkdir -p "$d/roleworks"
   for item in CREW.md README.md CHANGELOG.md LICENSE .gitignore scripts agents docs; do
     [ -e "$root/$item" ] || continue
-    cp -R "$root/$item" "$d/agent-guild/"
+    cp -R "$root/$item" "$d/roleworks/"
   done
   git -C "$d" init -q -b master
   git -C "$d" config user.email selftest@example.invalid
@@ -809,7 +809,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   git -C "$d" add -A
   git -C "$d" commit -qm base
 
-  out="$(cd "$d" && bash agent-guild/scripts/hire.sh 2>&1)"
+  out="$(cd "$d" && bash roleworks/scripts/hire.sh 2>&1)"
   rc=$?
   expect_exit "e2e: hire into an empty repository" 0 "$rc" "$out"
   out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
@@ -819,7 +819,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   # question left is whether anything inside the crew folder changed.
   git -C "$d" add -A
   git -C "$d" commit -qm hired
-  status="$(git -C "$d/agent-guild" status --porcelain)"
+  status="$(git -C "$d/roleworks" status --porcelain)"
   if [ -z "$status" ]; then
     ok "e2e: hiring leaves the crew folder clean"
   else
@@ -833,7 +833,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   expect_exit "e2e: a new src/ still passes without layout=" 0 "$rc" "$out"
   expect_contains "e2e: the new folder is a notice, not a failure" 'notice: top-level path src/' "$out"
 
-  printf 'layout=scripts src\n' >>"$d/guild.conf"
+  printf 'layout=scripts src\n' >>"$d/roster.conf"
   out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
   rc=$?
   expect_exit "e2e: layout= listing every folder passes" 0 "$rc" "$out"
@@ -848,9 +848,9 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   # answers only the scratch question.
   git -C "$d" add -A
   git -C "$d" commit -qm layout
-  mkdir -p "$d/agent-guild/.crew/tasks/t"
-  printf 'brief\n' >"$d/agent-guild/.crew/tasks/t/brief.md"
-  status="$(git -C "$d/agent-guild" status --porcelain)"
+  mkdir -p "$d/roleworks/.crew/tasks/t"
+  printf 'brief\n' >"$d/roleworks/.crew/tasks/t/brief.md"
+  status="$(git -C "$d/roleworks" status --porcelain)"
   if [ -z "$status" ]; then
     ok "e2e: task scratch stays git-ignored"
   else

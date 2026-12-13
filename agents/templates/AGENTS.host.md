@@ -6,41 +6,41 @@ crew; do not re-copy it on upgrade. In the crew repository it is installer input
 only; see `CREW.md` for the crew's own contract.
 
 This is the contract for any AI agent working in **<project>**, and the only
-contract loaded here. Read it first, then `guild.conf`, the task brief, and the
+contract loaded here. Read it first, then `roster.conf`, the task brief, and the
 crew's `docs/guardrails.md`.
 
 The crew — roles, skills, workflows and the check scripts — lives in
-`agent-guild/`, a pinned copy of Agent Guild (a git submodule by
+`roleworks/`, a pinned copy of Roleworks (a git submodule by
 preference). It is vendor content: read it, never edit it. Project-specific roles
 and skills go in the optional `crew-local/` overlay, at the same relative paths;
 a name present in both resolves to the overlay.
 
 Task scratch — briefs, test reports and review notes — goes in
-`agent-guild/.crew/tasks/<task>/`: git-ignored, never committed, and lost on a
+`roleworks/.crew/tasks/<task>/`: git-ignored, never committed, and lost on a
 clone. Durable decisions belong in this project's `docs/decisions/`.
 
 The folder is **pinned to a tag**. Upgrading means moving that pin in this
 project, not editing the folder: an edit to a tracked file there is replaced on
-the next pin move. `git -C agent-guild describe --tags` names the version you are
-running, and `agent-guild/CHANGELOG.md` says when a host-owned file needs a hand
+the next pin move. `git -C roleworks describe --tags` names the version you are
+running, and `roleworks/CHANGELOG.md` says when a host-owned file needs a hand
 edit. What the crew owns versus what this project owns, and what to read first:
-`agent-guild/docs/hiring.md`.
+`roleworks/docs/hiring.md`.
 
 ## Layout
 
 ```
 <project>/
 ├── AGENTS.md              # this contract (start here)
-├── guild.conf             # the agent team: roles, skills, stack notes, limits
+├── roster.conf            # the agent team: roles, skills, stack notes, limits
 ├── scripts/
 │   └── verify.sh          # thin wrapper: sets PROJECT_ROOT, runs the crew's verify
-└── agent-guild/           # the crew: agents/, docs/, scripts/
+└── roleworks/             # the crew: agents/, docs/, scripts/
 ```
 
 `crew-local/` appears only if you create the overlay. Add your own top-level
 directories to this block as they appear: `check-docs.sh` in host mode requires
 every path named here to exist, and prints a notice for a top-level folder this
-block does not name. List every top-level folder in `layout=` in `guild.conf`
+block does not name. List every top-level folder in `layout=` in `roster.conf`
 when you want an unlisted one to fail instead. The optional overlay and the crew
 folder are never required here.
 
@@ -63,7 +63,7 @@ the wrapper.
 
 ## Working as a team
 
-Agents are staffed by the roles enabled in `guild.conf`; the
+Agents are staffed by the roles enabled in `roster.conf`; the
 Captain reads that file, resolves each role's skills and names them in the
 task brief. An `inspector` is required whenever a `builder` is enabled, and the
 Inspector is never the author of the change under review.
@@ -78,7 +78,7 @@ task, and say which one you used in the final message.
 
 ## Guardrails (summary)
 
-The registry with enforcement levels is the crew's `agent-guild/docs/guardrails.md`.
+The registry with enforcement levels is the crew's `roleworks/docs/guardrails.md`.
 The config may tighten a limit; loosening one is an explicit, called-out change.
 The five human gates and the attempt/turn ceilings are not configurable.
 

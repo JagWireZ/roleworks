@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate a host's guild.conf against the crew folder and the overlay.
+# Validate a host's roster.conf against the crew folder and the overlay.
 # Schema, keys and every message this script can print: docs/crew-config.md.
 #
 # Exit status: 0 the config is valid; 1 at least one problem, each naming the
@@ -47,7 +47,7 @@ while [ "$#" -gt 0 ]; do
       ;;
     -h | --help)
       printf 'usage: %s [--print <key>]\n\n' "$0"
-      printf 'Validates guild.conf, or prints one key and exits.\n'
+      printf 'Validates roster.conf, or prints one key and exits.\n'
       exit 0
       ;;
     *)
@@ -59,12 +59,12 @@ done
 print_mode=0
 [ -n "$print_key" ] && print_mode=1
 
-config="$PROJECT_ROOT/guild.conf"
+config="$PROJECT_ROOT/roster.conf"
 if [ ! -f "$config" ]; then
   if [ "$print_mode" -eq 1 ]; then
-    printf 'no guild.conf at %s\n' "$config" >&2
+    printf 'no roster.conf at %s\n' "$config" >&2
   else
-    printf 'no guild.conf at %s; the crew check has nothing to validate (skipped).\n' "$config"
+    printf 'no roster.conf at %s; the crew check has nothing to validate (skipped).\n' "$config"
   fi
   exit 3
 fi
@@ -77,7 +77,7 @@ fail=0
 bad() {
   [ "$print_mode" -eq 0 ] || return 0
   fail=$((fail + 1))
-  printf '  FAIL: guild.conf:%s: %s' "$1" "$2"
+  printf '  FAIL: roster.conf:%s: %s' "$1" "$2"
   [ -n "${3:-}" ] && printf ' -- %s' "$3"
   printf '\n'
 }
@@ -86,7 +86,7 @@ bad() {
 problem() {
   [ "$print_mode" -eq 0 ] || return 0
   fail=$((fail + 1))
-  printf '  FAIL: guild.conf: %s\n' "$1"
+  printf '  FAIL: roster.conf: %s\n' "$1"
 }
 
 # at_line <line> <raw> <text> -- name the line when there is one, else the file.
@@ -113,7 +113,7 @@ count_words() {
   printf '%s' "$n"
 }
 
-crew_dir="agent-guild"
+crew_dir="roleworks"
 overlay_dir="crew-local"
 layout=""
 roles=""
@@ -463,9 +463,9 @@ if [ -n "$max_turns" ]; then
 fi
 
 if [ "$fail" -ne 0 ]; then
-  printf 'crew: %d problem(s) in guild.conf.\n' "$fail"
+  printf 'crew: %d problem(s) in roster.conf.\n' "$fail"
   exit 1
 fi
 
-printf 'crew: guild.conf is valid (%s roles, %s skill reference(s), %s stack note(s)).\n' \
+printf 'crew: roster.conf is valid (%s roles, %s skill reference(s), %s stack note(s)).\n' \
   "$(count_words "$roles")" "$skill_count" "$(count_words "$stack_notes")"

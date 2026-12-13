@@ -13,8 +13,8 @@ owner: a crew upgrade never rewrites a harness setting, and switching harness
 keeps the same contract.
 
 Every run needs the same three things: `AGENTS.md` at the host root (the
-contract), `guild.conf` (the roster), and the brief at
-`agent-guild/.crew/tasks/<task>/brief.md`.
+contract), `roster.conf` (the roster), and the brief at
+`roleworks/.crew/tasks/<task>/brief.md`.
 
 ## Harness families
 
@@ -24,7 +24,7 @@ contract), `guild.conf` (the roster), and the brief at
 | Cursor | A project rule (`.cursor/rules/` or the settings field) | Put the brief path and acceptance command in the chat or rule | One submitted message is one turn; a new chat per role | Ask mode, or a no-edit rule, in a separate chat |
 | Codex CLI | `AGENTS.md` at the repository root | Name the brief path in the first prompt | One prompt with the final answer is one turn | Read-only sandbox |
 | Gemini CLI | `GEMINI.md` (the context file name is a setting) | Point the context file at a copy or symlink of `AGENTS.md`, then name the brief | One prompt with the final answer is one turn | Sandbox in a separate session |
-| Custom loop | Whatever the driver injects | Inject `AGENTS.md`, `guild.conf` and the brief path | The driver counts one model call ending in an answer | No write or shell tool |
+| Custom loop | Whatever the driver injects | Inject `AGENTS.md`, `roster.conf` and the brief path | The driver counts one model call ending in an answer | No write or shell tool |
 
 Names and modes change between versions, so check what the harness loads. The
 requirement does not change: the contract is reachable, the brief path is named,
@@ -48,7 +48,7 @@ host's own files.
 Every handoff is a file, never a pasted conversation
 ([`guardrails.md`](./guardrails.md) §6):
 
-1. The Captain writes `agent-guild/.crew/tasks/<task>/brief.md`.
+1. The Captain writes `roleworks/.crew/tasks/<task>/brief.md`.
 2. The human starts the next role's session and names that path plus the
    acceptance command.
 3. The role writes `test-report.md` or `review.md` in the same folder and runs

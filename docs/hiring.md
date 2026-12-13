@@ -23,9 +23,9 @@ moving it is the upgrade.
 
 ```bash
 cd my-project
-git submodule add <repo-url> agent-guild
-git -C agent-guild checkout "$(git -C agent-guild describe --tags --abbrev=0)"
-bash agent-guild/scripts/hire.sh
+git submodule add <repo-url> roleworks
+git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
+bash roleworks/scripts/hire.sh
 bash scripts/verify.sh
 ```
 
@@ -34,25 +34,25 @@ bash scripts/verify.sh
 | File | What it is |
 | --- | --- |
 | `AGENTS.md` | The contract agents load, from `agents/templates/AGENTS.host.md` |
-| `guild.conf` | The roster ([schema](./crew-config.md)) |
+| `roster.conf` | The roster ([schema](./crew-config.md)) |
 | `scripts/verify.sh` | Thin wrapper around the crew's gate |
 
-`guild.conf` and `scripts/verify.sh` are written only when absent and never
+`roster.conf` and `scripts/verify.sh` are written only when absent and never
 overwritten; `AGENTS.md` is written when absent, or a marked block is appended to
 an existing one. No commit, no network, no writes inside the crew folder.
 `--dry-run` prints the plan and writes nothing.
 
-Commit `.gitmodules`, the `agent-guild` gitlink, `scripts/verify.sh`, `AGENTS.md`
-and `guild.conf` together: a pin without the wrapper and the contract fails its
+Commit `.gitmodules`, the `roleworks` gitlink, `scripts/verify.sh`, `AGENTS.md`
+and `roster.conf` together: a pin without the wrapper and the contract fails its
 first `verify.sh` run.
 
 ### Without submodules
 
 ```bash
-git clone --depth 1 <repo-url> /tmp/agent-guild
-rm -rf /tmp/agent-guild/.git
-cp -R /tmp/agent-guild my-project/agent-guild
-bash my-project/agent-guild/scripts/hire.sh
+git clone --depth 1 <repo-url> /tmp/roleworks
+rm -rf /tmp/roleworks/.git
+cp -R /tmp/roleworks my-project/roleworks
+bash my-project/roleworks/scripts/hire.sh
 ```
 
 A copy is ordinary host content: there is no pin to move. Upgrade by replacing
@@ -70,7 +70,7 @@ routes:
 
   ```bash
   git worktree add ../app-hire chore/hire-crew
-  PROJECT_ROOT=../app-hire bash ../app-hire/agent-guild/scripts/hire.sh
+  PROJECT_ROOT=../app-hire bash ../app-hire/roleworks/scripts/hire.sh
   ```
 
   Commit the written files from that worktree. A project with no repository of
@@ -91,17 +91,17 @@ The canonical ownership table. Other pages summarize and link here.
 | Path | Owner | Rule |
 | --- | --- | --- |
 | `AGENTS.md` | you | The only contract an agent loads here. Rewrite the project-specific parts. |
-| `guild.conf` | you | The roster. Edit roles, skills, layout and limits ([schema](./crew-config.md)). |
+| `roster.conf` | you | The roster. Edit roles, skills, layout and limits ([schema](./crew-config.md)). |
 | `scripts/verify.sh` | you | The wrapper. Keep it thin; your own checks go in `scripts/verify.d/`. |
 | `scripts/verify.d/` | you | Optional checks, one `*.sh` per check, name-ordered. Exit `3` when a tool is absent, never `0`. |
-| `agent-guild/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
+| `roleworks/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
 | `crew-local/` | you | Optional overlay at crew-relative paths. A name in both resolves to the overlay. |
-| `agent-guild/.crew/` | you | Task scratch, git-ignored and never committed. Durable decisions go in `docs/decisions/`. |
+| `roleworks/.crew/` | you | Task scratch, git-ignored and never committed. Durable decisions go in `docs/decisions/`. |
 | `docs/` | you | Project facts, decisions and architecture belong here. |
 
 Prefer the overlay to editing the crew folder, including to "fix" a role or skill
 for your project: put the file in `crew-local/agents/roles/` or
-`crew-local/agents/skills/`, name it in `guild.conf`, and the overlay wins. If the
+`crew-local/agents/skills/`, name it in `roster.conf`, and the overlay wins. If the
 crew itself is wrong, see [`contributing.md`](./contributing.md).
 
 `docs/template-history/` is crew-internal history; a host never needs it, and it
@@ -112,13 +112,13 @@ stays in place when the pin moves.
 | Question | File |
 | --- | --- |
 | What is this project, and what may an agent touch? | `AGENTS.md` (host root) |
-| Who is staffed, with which skills and limits? | `guild.conf` (host root) |
+| Who is staffed, with which skills and limits? | `roster.conf` (host root) |
 | What is our stack, and how do the pieces fit? | the host's `docs/architecture.md` |
 | What commands run the checks? | the host's `docs/` and build files |
 | How does my harness load the contract and pass the brief? | [`harness-interop.md`](./harness-interop.md) |
-| What may agents never do, and how is that enforced? | `agent-guild/docs/guardrails.md` |
-| What does each role own and hand off? | `agent-guild/agents/roles/` and [`meet-the-team.md`](./meet-the-team.md) |
-| Which skill applies to this task? | `agent-guild/agents/skills/` (the Captain names it in the brief) |
+| What may agents never do, and how is that enforced? | `roleworks/docs/guardrails.md` |
+| What does each role own and hand off? | `roleworks/agents/roles/` and [`meet-the-team.md`](./meet-the-team.md) |
+| Which skill applies to this task? | `roleworks/agents/skills/` (the Captain names it in the brief) |
 | What must the pipeline do? | [`ci-contract.md`](./ci-contract.md) |
 | How do we upgrade, and what may change? | this page and [`compatibility.md`](./compatibility.md) |
 | How do we report a crew bug? | [`contributing.md`](./contributing.md) |
@@ -131,22 +131,22 @@ stays in place when the pin moves.
    ran". A toolchain the crew does not discover (`just`, `task`, `pnpm`, `uv`,
    `deno`) becomes `scripts/verify.d/<name>.sh`; do not edit the wrapper.
 3. Optionally install the pre-commit hook:
-   `PROJECT_ROOT="$PWD" bash agent-guild/scripts/install-hooks.sh`.
+   `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh`.
 4. Add top-level folders as they appear, and set `layout=` when you want every
    one of them enforced ([schema](./crew-config.md)).
 
 ## Upgrading
 
 ```bash
-git -C agent-guild fetch --tags
-git -C agent-guild checkout <tag>
+git -C roleworks fetch --tags
+git -C roleworks checkout <tag>
 bash scripts/verify.sh
-git add .gitmodules agent-guild
+git add .gitmodules roleworks
 git commit -m "chore: move the crew pin to <tag>"
 ```
 
 [`CHANGELOG.md`](../CHANGELOG.md) says what the new version expects of host-owned
 files. The checked-out tag is the version you are running; no file records it.
-`git -C agent-guild describe --tags` names it and `git -C agent-guild status
+`git -C roleworks describe --tags` names it and `git -C roleworks status
 --short` shows local edits — both are diagnostics, not a gate. What a minor
 version may change: [`compatibility.md`](./compatibility.md).

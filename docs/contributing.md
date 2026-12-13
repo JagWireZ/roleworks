@@ -1,17 +1,17 @@
 # Reporting a crew bug, and contributing back
 
-A patch to `agent-guild/` does not survive: it is vendor content, and moving the
+A patch to `roleworks/` does not survive: it is vendor content, and moving the
 pin replaces tracked files. There are three ways to change crew behavior, and they
 differ by who the change is for.
 
 ## 1. One project needs different behavior: use the overlay
 
 Put the replacement in `crew-local/` at the crew's relative path and name it in
-`guild.conf`:
+`roster.conf`:
 
 ```
 my-project/
-├── guild.conf                                  # roles=… security, skills.security=hipaa-review
+├── roster.conf                                  # roles=… security, skills.security=hipaa-review
 └── crew-local/
     └── agents/
         ├── roles/security.md
@@ -37,7 +37,7 @@ another policy.
 
 Report it with:
 
-- the pinned version — the output of `git -C agent-guild describe --tags`,
+- the pinned version — the output of `git -C roleworks describe --tags`,
 - the exact command you ran and its full output,
 - the smallest reproduction you can build, and what you expected instead,
 - what you did as a workaround, if anything.
@@ -66,6 +66,6 @@ never read a host.
 
 ## What a host should not do
 
-- Depend on an edit inside `agent-guild/`, including `docs/template-history/`.
+- Depend on an edit inside `roleworks/`, including `docs/template-history/`.
 - Point the pin at a fork and call it an upgrade without recording why.
 - Patch a check locally instead of reporting it.

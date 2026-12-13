@@ -6,13 +6,13 @@ the role.
 
 Each role has a **call sign** and a **craft**. The call sign names the teammate
 and is the identifier everywhere a machine reads it: the file is
-`agents/roles/<call-sign>.md` (lowercase), and `guild.conf` and skill `owner:`
+`agents/roles/<call-sign>.md` (lowercase), and `roster.conf` and skill `owner:`
 headers use the same word. The craft says what the role is for.
 
 Roles are assigned, never assumed. An agent may hold one role per task unless the
 Captain explicitly combines them — and never combines Builder with Inspector.
 
-Roles come from the project's `guild.conf` (`roles=`), not from a fixed
+Roles come from the project's `roster.conf` (`roles=`), not from a fixed
 list, subject to the Inspector floor: an Inspector whenever a Builder is
 enabled, and never the author of the change. Sentinel joins every dependency,
 secret, permission, or configuration change when it is enabled; Scribe and

@@ -39,12 +39,12 @@ Both must exit 0. Then check the release itself:
 From a fresh clone, in a temporary directory:
 
 ```bash
-git clone <repo-url> /tmp/agent-guild-check
-git -C /tmp/agent-guild-check checkout \
-  "$(git -C /tmp/agent-guild-check describe --tags --abbrev=0)"
+git clone <repo-url> /tmp/roleworks-check
+git -C /tmp/roleworks-check checkout \
+  "$(git -C /tmp/roleworks-check describe --tags --abbrev=0)"
 mkdir /tmp/check-host && cd /tmp/check-host && git init
-cp -R /tmp/agent-guild-check agent-guild
-bash agent-guild/scripts/hire.sh
+cp -R /tmp/roleworks-check roleworks
+bash roleworks/scripts/hire.sh
 bash scripts/verify.sh; echo exit=$?
 ```
 

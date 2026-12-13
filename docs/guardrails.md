@@ -87,7 +87,7 @@ leave a rule labeled "enforced" after its check is removed.
 - **A required gate blocks merges.** Provider-specific: required status check or
   branch policy. — *Documented, not enforced here*
 - **The project layout is the host's to define.** Paths named in `AGENTS.md` must
-  exist. With `layout=` set in `guild.conf`, every listed path must exist and
+  exist. With `layout=` set in `roster.conf`, every listed path must exist and
   every top-level folder must be listed; unset, an unlisted folder is a notice. —
   *Enforced for the crew by `scripts/check-docs.sh`; opt-in for a host. A config
   may tighten this check, never weaken it.*
@@ -129,7 +129,7 @@ leave a rule labeled "enforced" after its check is removed.
   change; the human gate is the enforcement.*
 - **Roles are assigned explicitly**; an agent does not self-promote. — *Documented*
 - **Skills are named** in the final report when used. — *Advisory*
-- **Roles come from the config.** `roles=` in `guild.conf` names the staffed
+- **Roles come from the config.** `roles=` in `roster.conf` names the staffed
   team. Sentinel sees every dependency, secret or configuration change when
   enabled; Scribe, Scout and Dispatcher are invoked per task. — *Documented*
 - **The role floor holds:** an Inspector whenever a Builder is enabled. —
@@ -155,7 +155,7 @@ Limits, sized to stop a runaway agent rather than a legitimate one:
   report.
 
 The **model** a role runs on is the harness's setting. A host may record a label
-in `guild.conf` (`model.all`, `model.<role>`); the Captain copies it into the
+in `roster.conf` (`model.all`, `model.<role>`); the Captain copies it into the
 brief, and the `crew` check validates the key's shape only. — *Documented: no
 command can read the model a harness ran.*
 
@@ -164,7 +164,7 @@ which cannot police its own budget, so they stay Documented.*
 
 ### Limits the config may tighten
 
-`guild.conf` may set the two caps **below** these defaults, never above
+`roster.conf` may set the two caps **below** these defaults, never above
 (schema: [`crew-config.md`](./crew-config.md)).
 
 | Key | Default and ceiling | Configurable |

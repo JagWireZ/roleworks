@@ -15,11 +15,11 @@ needs.
 ## Measured always-loaded set
 
 Line counts from `wc -l` on this tree. A host's `AGENTS.md` starts as the scaffold
-below; its `guild.conf` is the installer's default roster.
+below; its `roster.conf` is the installer's default roster.
 
 | Role | Files | Lines |
 | --- | --- | --- |
-| Captain | `AGENTS.md` (105) + `guild.conf` (30) + `CREW.md` (169) + `docs/guardrails.md` (203) | 507 |
+| Captain | `AGENTS.md` (105) + `roster.conf` (30) + `CREW.md` (169) + `docs/guardrails.md` (203) | 507 |
 | Builder | `AGENTS.md` + the brief + its one skill + `docs/guardrails.md` §2/§8 | ~280 |
 | Inspector | `AGENTS.md` + the brief + `agents/skills/review-diff.md` + `docs/guardrails.md` §2 | ~250 |
 
@@ -34,9 +34,9 @@ named. The Inspector reads the diff, not the tree.
 | `agents/templates/AGENTS.host.md` | 200 lines | 105 | Move host detail to `docs/hiring.md` and link it |
 | Captain's set | 800 lines | 507 | Link detail instead of restating it |
 
-The Captain's set is the scaffold, the installer's default `guild.conf` (30 lines),
+The Captain's set is the scaffold, the installer's default `roster.conf` (30 lines),
 `CREW.md` and `docs/guardrails.md`. Forty of the 800 are reserved for
-`guild.conf`, so the three crew-owned files may not exceed 760 lines.
+`roster.conf`, so the three crew-owned files may not exceed 760 lines.
 
 `scripts/selftest.sh` enforces both numbers with `wc -l`: a page that grows the set
 beyond a ceiling fails the crew's own suite instead of degrading it silently. Pages

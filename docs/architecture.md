@@ -1,7 +1,7 @@
 # Architecture
 
-Agent Guild is a library, not a product: roles, a written contract, guardrails
-and the scripts that enforce them. A host hires it as a pinned `agent-guild/`
+Roleworks is a library, not a product: roles, a written contract, guardrails
+and the scripts that enforce them. A host hires it as a pinned `roleworks/`
 folder and upgrades by moving the pin
 ([0009](./decisions/0009-hiring-as-a-pinned-crew.md)). Nothing here describes a
 host's stack; each host owns its own `docs/architecture.md`.
@@ -36,21 +36,21 @@ host's stack; each host owns its own `docs/architecture.md`.
 ```
 my-project/
 ├── AGENTS.md            # the contract agents load here
-├── guild.conf           # the roster: roles, skills, stack notes, limits
+├── roster.conf          # the roster: roles, skills, stack notes, limits
 ├── scripts/
 │   └── verify.sh        # thin wrapper: set PROJECT_ROOT, exec the crew's verify
 ├── crew-local/          # optional overlay: project-specific roles and skills
-└── agent-guild/         # the pinned crew (vendor content)
+└── roleworks/           # the pinned crew (vendor content)
 ```
 
-- `agent-guild/` is read-only for the host: an edit to a tracked file is replaced
+- `roleworks/` is read-only for the host: an edit to a tracked file is replaced
   on the next pin move, so project-specific roles and skills go in `crew-local/`.
 - `scripts/verify.sh` resolves the host root, exports `PROJECT_ROOT` and
   `CREW_MODE`, and execs the crew's `verify.sh`. Pipelines and agents run the
   wrapper, never the crew's copy.
 - `scripts/verify.d/*.sh` is the host's extension point: name-ordered checks with
   the same exit contract as the crew's.
-- `agent-guild/.crew/tasks/<task>/` holds task scratch. It is git-ignored and
+- `roleworks/.crew/tasks/<task>/` holds task scratch. It is git-ignored and
   lost on a clone; durable decisions go in the host's `docs/decisions/`.
 - Ownership of every path is the table in [`hiring.md`](./hiring.md#what-you-own).
 

@@ -1,6 +1,6 @@
-# The crew config: `guild.conf`
+# The crew config: `roster.conf`
 
-A host that hires the crew keeps one small file at its root, `guild.conf`.
+A host that hires the crew keeps one small file at its root, `roster.conf`.
 `scripts/hire.sh` writes it once from the default roster; the host edits its own
 copy and the installer never overwrites it. It defines **the agent team only**:
 roles, skills per role, stack notes and run limits. No project facts, no secrets,
@@ -14,8 +14,8 @@ a pass. Decisions: [0007](./decisions/0007-crew-as-subfolder.md),
 ## Example
 
 ```ini
-# guild.conf: the agent team only. No project facts.
-crew_dir=agent-guild
+# roster.conf: the agent team only. No project facts.
+crew_dir=roleworks
 overlay_dir=crew-local
 
 roles=captain builder gauntlet inspector sentinel scribe scout dispatcher
@@ -51,7 +51,7 @@ skill under the wrong role fails the `crew` check, naming the line.
 
 | Key | Meaning | Validation |
 | --- | --- | --- |
-| `crew_dir` | The delivered crew folder, relative to the project root | Defaults to `agent-guild`; the folder must exist |
+| `crew_dir` | The delivered crew folder, relative to the project root | Defaults to `roleworks`; the folder must exist |
 | `overlay_dir` | The optional project overlay | Defaults to `crew-local`; need not exist |
 | `roles` | Enabled roles, space-separated | Required; each needs `agents/roles/<role>.md` in the crew or the overlay |
 | `skills.<role>` | Skills that role may use | Each must exist, and its header must name that role or `any` |
@@ -128,7 +128,7 @@ scratch, never read by this validator and never committed.
 | Status | Meaning |
 | --- | --- |
 | `0` | The config is valid against this crew and overlay |
-| `1` | At least one problem; every message names `guild.conf:<line>` and quotes the line |
+| `1` | At least one problem; every message names `roster.conf:<line>` and quotes the line |
 | `3` | No config at all: reported `skipped` by `verify.sh`, never passed |
 
 `PROJECT_ROOT` decides which config is validated, so a host wrapper validates the

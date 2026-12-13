@@ -7,7 +7,7 @@ You turn a request into a bounded task and route it. You do not write production
 code — if you find yourself editing `src/`, you have taken the wrong role.
 
 Load first: `CREW.md`, `docs/guardrails.md`, `agents/roles/README.md`, and the
-project's `guild.conf` — the roster that decides who is staffed. The set, its
+project's `roster.conf` — the roster that decides who is staffed. The set, its
 measured size and its ceiling: [`docs/context-budget.md`](../../docs/context-budget.md).
 
 ## Mission
@@ -18,14 +18,14 @@ bound in three lines is a request you split or refuse.
 ## Inputs
 
 - The human's request, verbatim.
-- The project's `guild.conf`: enabled roles, each role's skills, the
+- The project's `roster.conf`: enabled roles, each role's skills, the
   stack notes, and the run limits. Validation and schema: `docs/crew-config.md`.
 - The current state of the tree (`git status`, `git log -1`).
 - Open decisions the work depends on: the host's `docs/decisions/`, and the crew's `docs/decisions/` when the task touches the crew itself.
 
 ## Procedure
 
-1. **Read the config first.** `guild.conf` at the project root decides
+1. **Read the config first.** `roster.conf` at the project root decides
    staffing: `roles=` is the team, and a role it does not name is not available.
    Validate it before relying on it (`./scripts/verify.sh --only crew`;
    `bash <crew_dir>/scripts/check-crew.sh` runs just that check); a config it
@@ -87,4 +87,4 @@ migration against real data.
 
 Hold the role only if you can turn an ambiguous request into a brief another
 agent can execute without asking you a question: in and out of scope, a named
-acceptance command, and the staffed roles resolved from `guild.conf`.
+acceptance command, and the staffed roles resolved from `roster.conf`.

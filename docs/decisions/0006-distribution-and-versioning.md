@@ -38,11 +38,11 @@ second host, mirror it. The mirror is never edited.
 
 ## Update: delivery as a configured crew folder (2026-12-10)
 
-[0007](./0007-crew-as-subfolder.md) added a crew folder with a `guild.conf`
+[0007](./0007-crew-as-subfolder.md) added a crew folder with a `roster.conf`
 roster, delivered by submodule, `git clone` or plain copy.
 [0009](./0009-hiring-as-a-pinned-crew.md) now supersedes the copy model itself: a
 host hires the crew and upgrades by moving the pin, so the diff-and-apply
 consequences above describe only the `0.1.0` era. The tag-as-upgrade-boundary
-and host-facing changelog rules still apply. The project is **Agent Guild**, the
-folder `agent-guild/` and the roster `guild.conf`; names and layout are recorded
+and host-facing changelog rules still apply. The project is **Roleworks**, the
+folder `roleworks/` and the roster `roster.conf`; names and layout are recorded
 in [0007](./0007-crew-as-subfolder.md).

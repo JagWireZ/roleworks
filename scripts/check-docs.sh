@@ -16,7 +16,7 @@
 # it is the record those references were retired from.
 #
 # Layout: crew mode is strict in both directions. Host mode follows
-# `layout=` in guild.conf — unset, an unlisted top-level folder is a notice; set,
+# `layout=` in roster.conf — unset, an unlisted top-level folder is a notice; set,
 # every listed path must exist and every top-level folder must be listed.
 #
 # Modes (CREW_MODE):
@@ -24,7 +24,7 @@
 #                   the folder that ships this script.
 #   host            a host project that keeps the crew in a subfolder: the host's
 #                   own Markdown, ADR index, catalogs and layout are checked,
-#                   crew_dir/ (default agent-guild) and overlay_dir/ (default
+#                   crew_dir/ (default roleworks) and overlay_dir/ (default
 #                   crew-local) are excluded from the link, ADR and reference
 #                   scans, the crew's own catalogs are not required, and the
 #                   host contract is AGENTS.md at the host root.
@@ -66,7 +66,7 @@ esac
 # run. All three are read through the config validator so that this script, the
 # host wrapper and the `crew` check cannot drift into three parsers. A missing
 # config (exit 3) or a key with no value leaves the documented default.
-crew_dir="agent-guild"
+crew_dir="roleworks"
 overlay_dir="crew-local"
 layout=""
 if [ -f "$SCRIPT_DIR/check-crew.sh" ]; then
@@ -213,7 +213,7 @@ if [ -f "$contract" ]; then
     [ -e "$PROJECT_ROOT/$entry" ] || bad "contract layout lists missing path $entry"
   done < <(sed -nE 's/^[^[:space:]]*── ([^[:space:]]+).*/\1/p' "$contract")
 
-  # A host chooses its own strictness with `layout=` in guild.conf; the crew is
+  # A host chooses its own strictness with `layout=` in roster.conf; the crew is
   # strict in both directions. A listed path must exist, and with the key set
   # every top-level folder must be listed too (today's rule, now opt-in).
   if [ "$mode" = "host" ] && [ -n "$layout" ]; then
@@ -237,13 +237,13 @@ if [ -f "$contract" ]; then
     fi
     if [ "$mode" = "host" ] && [ -z "$layout" ]; then
       grep -qE "^[^[:space:]]*── ${entry}/" "$contract" ||
-        printf '  notice: top-level path %s/ is not in the contract layout (set layout= in guild.conf to require it)\n' "$entry"
+        printf '  notice: top-level path %s/ is not in the contract layout (set layout= in roster.conf to require it)\n' "$entry"
       continue
     fi
     if [ "$mode" = "host" ]; then
       case " $layout " in
         *" $entry "*) ;;
-        *) bad "top-level path $entry/ is missing from layout= in guild.conf" ;;
+        *) bad "top-level path $entry/ is missing from layout= in roster.conf" ;;
       esac
       continue
     fi

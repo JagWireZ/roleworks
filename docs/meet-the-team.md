@@ -1,11 +1,11 @@
-# Meet the Agent Guild
+# Meet the Roleworks
 
-Hire Agent Guild into your project — a pinned `agent-guild/` folder, installed
+Hire Roleworks into your project — a pinned `roleworks/` folder, installed
 once with `scripts/hire.sh` ([how](./hiring.md)) — so each part of a change has a
 clear owner. Start with Captain and describe what you want to change; Captain
 writes the brief and brings in the roles the work calls for.
 
-The roster is per project: `guild.conf` names the roles it staffs
+The roster is per project: `roster.conf` names the roles it staffs
 ([schema](./crew-config.md)), and each role's full contract is in
 [`agents/roles/`](../agents/roles/README.md). This page is the tour, not the
 contract.
