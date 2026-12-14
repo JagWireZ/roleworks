@@ -65,9 +65,33 @@ secrets or license scan; `--list` /
 (name-ordered `*.sh`, exit 0 ok / 3 skipped / anything else failed); do not edit
 the wrapper.
 
+## The routing gate
+
+Every prompt is a task, and every task goes through the Captain before anything
+else happens. There is no size exemption, no "quick fix" path, and no prompt
+exempt because the answer seems obvious.
+
+The gate is mechanical, in this order:
+
+1. `.crew/tasks/<task>/brief.md` exists before the first edit to a tracked file.
+2. For a change: `.crew/tasks/<task>/build-report.md` exists and
+   `bash roleworks/scripts/check-handoff.sh` exits 0 before the turn ends.
+3. A change to tracked files has `review.md` from a session that did not write
+   it before the task is called done.
+4. `.crew/tasks/<task>/assembly.md` carries the Captain's closing row.
+5. `./scripts/verify.sh` exits 0, or the failure is reported. In a host it runs
+   the `task` check, which fails while tracked files differ and no open brief
+   exists.
+
+If you have already edited tracked files and no brief exists, stop. Write the
+brief, say in the final message that the work started out of process, and do not
+present it as complete.
+
 ## First change
 
-Do this once, before the first task. It takes one short session:
+Do this once, before the first task. It takes one short session. This setup is
+itself a task: the Captain writes the brief first, naming `AGENTS.md`,
+`docs/architecture.md` and `scripts/verify.d/` as its declared paths.
 
 1. Fill in the layout above and the commands below for this project.
 2. Write `docs/architecture.md`: what this project is, and how its parts fit.
@@ -88,14 +112,19 @@ Inspector is never the author of the change under review.
 Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Dispatcher
 ```
 
-**Every request goes through the Captain first.** The Captain is this project's
-product owner: it agrees the scope with the human, writes the brief and hands it
-on. Do not ask which role you are, and do not wait to be told. Then read
-`roleworks/agents/roles/<role>.md` and do what it says. An agent holds one role at
-a time and names each role it takes — never Builder with Inspector.
+**Every request goes through the Captain first, without exception.** "Request"
+means the prompt itself, whatever it contains: a feature, a bug, a question, a
+review, a one-line fix, a documentation tweak. Small is not an exemption. A
+five-line change gets a brief, a build report and an independent review like any
+other; a session that decides the process is "overkill" has made the decision the
+process exists to prevent. Do not ask which role you are, and do not wait to be
+told. Then read `roleworks/agents/roles/<role>.md` and do what it says. An agent
+holds one role at a time and names each role it takes — never Builder with
+Inspector.
 
-**Route the work, then carry it on.** A request becomes a task brief, and each
-step ends with the artifact the next role reads. When the request asks for the
+**Route the work, then carry it on.** No edit to a tracked file happens before
+the brief exists. A request becomes a task brief, and each step ends with the
+artifact the next role reads. When the request asks for the
 change, the same session continues as Builder: read
 `roleworks/agents/roles/builder.md` and build. After the Builder's report (and
 Gauntlet's test report, when it is staffed), a session that did not write the
@@ -148,3 +177,8 @@ The five human gates and the attempt/turn ceilings are not configurable.
 5. `docs/` and this file are updated if the layout, commands, roles, or invariants
    changed.
 6. The final message states what was checked, what was not, and any assumption made.
+7. The task is recorded under `.crew/tasks/<task>/`: `brief.md`,
+   `build-report.md` (`test-report.md` when Gauntlet ran), `review.md` by an
+   author other than the Builder, and a closing row in `assembly.md`. A change
+   with no review is open, not done: report it as open rather than claiming
+   completion.

@@ -38,7 +38,7 @@ blocker that needs the human is routed to a named decision file, not footnoted.
 - The sequence is **Documented**, not Enforced. `check-handoff.sh` checks the
   shape of each report; nothing observes that a review happened or that the
   closing row was written. Making the sequence enforced would need a task-state
-  check, which does not exist.
+  check; [`0012`](./0012-every-prompt-is-a-task.md) adds the first half of one.
 - The host-owned `AGENTS.md` carries the new step and the installer never
   overwrites it, so an existing host needs a hand edit; under `0.x` that is a
   **Breaking** change, recorded in the `Unreleased` notes.

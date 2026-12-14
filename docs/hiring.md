@@ -11,7 +11,9 @@ hires a pinned crew).
 - Guardrails, each with a named enforcement level ([`guardrails.md`](./guardrails.md)).
 - Staffed roles with call signs ([`agents/roles/`](../agents/roles/)) and a
   skills library loaded on demand ([`agents/skills/`](../agents/skills/)).
-- One command every agent runs before saying "done", plus the checks behind it.
+- One command every agent runs before saying "done", plus the checks behind it —
+  including a `task` check that fails a host whose tracked files differ from
+  `HEAD` with no open brief ([`guardrails.md`](./guardrails.md) §7).
 - An installer that writes the host-owned files once.
 
 No product code, stack, datastore or pipeline. Those are yours.

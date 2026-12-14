@@ -259,6 +259,14 @@ if [ -f "$SCRIPT_DIR/check-crew.sh" ]; then
   run_check "crew" bash "$SCRIPT_DIR/check-crew.sh"
 fi
 
+# Task attribution (host mode): a working tree that differs from HEAD must name
+# an open task brief, or the prompt was handled outside the team (AGENTS.md
+# § The routing gate). Crew mode skips it: this repository's own changes are not
+# host tasks, and its contract is CREW.md.
+if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-task.sh" ]; then
+  run_check "task" bash "$SCRIPT_DIR/check-task.sh"
+fi
+
 # Documentation invariants: links, ADR index, catalogs, layout, stale refs.
 # CREW_MODE (exported above) tells the checker whether to scan this crew or the
 # host that keeps it in a subfolder.

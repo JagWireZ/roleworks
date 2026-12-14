@@ -16,6 +16,11 @@ files a fresh session can read, the Captain hands the change to Inspector after
 the build, and the Captain records the outcome — so a task can no longer end at
 "start an Inspector session" with no review.
 
+A prompt can no longer be answered around the team either. Every prompt is a
+task, a question and a one-line fix included, and a host whose tracked files
+differ from `HEAD` with no open brief now fails the new `task` check instead of
+passing quietly.
+
 **Breaking.** The new step lives in the host-owned `AGENTS.md`, which the
 installer never overwrites. An existing host keeps the old wording until it edits
 the file by hand; the paragraphs are quoted under **Upgrade notes**.
@@ -26,6 +31,11 @@ the file by hand; the paragraphs are quoted under **Upgrade notes**.
   `.crew/tasks/<task>/build-report.md`, with the four slots `check-handoff.sh`
   reads.
 - `docs/decisions/0011-the-review-loop.md`.
+- `scripts/check-task.sh`, run as the `task` check in host mode: fails when
+  tracked product files differ from `HEAD` and no open `.crew/tasks/*/brief.md`
+  exists. The crew folder, the overlay, `.crew/` and the installer-owned files
+  are outside the gate.
+- `docs/decisions/0012-every-prompt-is-a-task.md`.
 
 ### Changed
 
@@ -35,6 +45,12 @@ the file by hand; the paragraphs are quoted under **Upgrade notes**.
   build, and records `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED` as the closing
   row of `assembly.md`.
 - `agents/roles/inspector.md`: `review.md` goes back to the Captain.
+- `agents/templates/AGENTS.host.md`: a **routing gate** section (no size
+  exemption, brief before the first tracked edit, checked report, independent
+  review, closing row), and item 7 in **Definition of done**.
+- `agents/roles/captain.md` and `agents/roles/README.md`: every prompt is a task;
+  a session that finds edits with no brief stops and reports the work as started
+  out of process.
 - `agents/templates/AGENTS.host.md`, `CREW.md`, `docs/guardrails.md` §6–7,
   `agents/roles/README.md`, `agents/prompts/assembly-log.md`,
   `agents/prompts/task-brief.md`, `agents/skills/handoff.md` and
@@ -47,6 +63,39 @@ the file by hand; the paragraphs are quoted under **Upgrade notes**.
 
 - Edit your `AGENTS.md` by hand; the installer does not rewrite it. Below, keep
   your own crew folder name if it is not `roleworks/`.
+- Add the routing gate before `## First change`:
+
+  > ## The routing gate
+  >
+  > Every prompt is a task, and every task goes through the Captain before
+  > anything else happens. There is no size exemption, no "quick fix" path, and
+  > no prompt exempt because the answer seems obvious.
+  >
+  > The gate is mechanical, in this order:
+  >
+  > 1. `.crew/tasks/<task>/brief.md` exists before the first edit to a tracked
+  >    file.
+  > 2. For a change: `.crew/tasks/<task>/build-report.md` exists and
+  >    `bash roleworks/scripts/check-handoff.sh` exits 0 before the turn ends.
+  > 3. A change to tracked files has `review.md` from a session that did not
+  >    write it before the task is called done.
+  > 4. `.crew/tasks/<task>/assembly.md` carries the Captain's closing row.
+  > 5. `./scripts/verify.sh` exits 0, or the failure is reported. In a host it
+  >    runs the `task` check, which fails while tracked files differ and no open
+  >    brief exists.
+  >
+  > If you have already edited tracked files and no brief exists, stop. Write the
+  > brief, say in the final message that the work started out of process, and do
+  > not present it as complete.
+
+- In **Definition of done**, add:
+
+  > 7. The task is recorded under `.crew/tasks/<task>/`: `brief.md`,
+  >    `build-report.md` (`test-report.md` when Gauntlet ran), `review.md` by an
+  >    author other than the Builder, and a closing row in `assembly.md`. A
+  >    change with no review is open, not done: report it as open rather than
+  >    claiming completion.
+
 - In the paragraph that begins "**Route the work, then carry it on.**", replace
   the sentence "If you cannot start the next role in this session..." with:
 

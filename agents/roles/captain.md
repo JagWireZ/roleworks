@@ -18,6 +18,11 @@ measured size and its ceiling: [`docs/context-budget.md`](../../docs/context-bud
 Decide what the task is, what it is not, and who does it. A request you cannot
 bound in three lines is a request you split or refuse.
 
+Every prompt is a task, including a question, a review request and a one-line
+fix. There is no size exemption: a session that decides the brief is overkill
+has made the decision this role exists to prevent. Open the brief before any
+tracked file changes.
+
 ## Inputs
 
 - The human's request, verbatim.
@@ -107,6 +112,8 @@ migration against real data.
 
 ## Done when
 
+- The brief existed before the first edit to a tracked file. If you find edits
+  with no brief, stop, write it, and report the work as started out of process.
 - The brief exists, names the acceptance command, and a different agent could
   execute it without asking you a question.
 - The **Skills** section names the resolved skills for every enabled role, and

@@ -133,6 +133,13 @@ leave a rule labeled "enforced" after its check is removed.
 
 ### 7. Team
 
+- **Every prompt is a task.** A question, a review, a one-line fix or a docs tweak
+  enters through the Captain like a feature; size is not an exemption. A session
+  that edits tracked files with no open brief has skipped the team. — *Enforced
+  for a changed working tree in a host by `scripts/check-task.sh`, run as the
+  `task` check: tracked product files that differ from HEAD need an open
+  `.crew/tasks/*/brief.md`. A prompt that changes nothing, and whether a session
+  actually routed it, are not observable; that part stays Documented.*
 - **Inspector is not the author.** — *Documented. No command proves who wrote a
   change; the human gate is the enforcement.*
 - **The Captain assigns the roles.** A request enters through the Captain, and
@@ -211,6 +218,10 @@ Accepted gaps, each naming who closes it:
 - Diff scope is opt-in by design: with `SCOPE_PATHS` unset, no paths are checked.
   The base defaults to the merge base with `origin/master`, and a clean tree at
   the base fails loudly instead of passing vacuously.
+- The task gate sees the working tree, not history or chat: a committed change
+  with no brief passes, a clean CI checkout has nothing to attribute, and a brief
+  written after the edit still counts. `check-task.sh` closes the common bypass,
+  not every one.
 
 ## Changing a guardrail
 

@@ -228,6 +228,12 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   hired="$(cat "$d/AGENTS.md" 2>/dev/null)"
   expect_contains "crew trigger: the contract sends every request to the Captain" \
     'Every request goes through the Captain first' "$hired"
+  expect_contains "crew gate: no prompt is exempt from the team" \
+    'no size exemption' "$hired"
+  expect_contains "crew gate: the route runs the task check" \
+    '`task` check' "$hired"
+  expect_contains "crew gate: the definition of done records the task" \
+    'The task is recorded under' "$hired"
   expect_contains "crew trigger: the Captain continues as Builder in one session" \
     'continues as Builder' "$hired"
   expect_contains "crew trigger: the one-line role banner is defined" \
@@ -847,6 +853,73 @@ REPORT
   expect_exit "handoff: no argument is a usage error" 2 "$rc" "$out"
 else
   skipped "handoff slots (scripts/check-handoff.sh absent)"
+fi
+
+# Task attribution: a dirty host tree needs an open brief ---------------------
+if [ -f "$root/scripts/check-task.sh" ]; then
+  task_fixture() { # dir
+    local dir="$1"
+    mkdir -p "$dir/scripts" "$dir/src"
+    cp "$root/scripts/check-task.sh" "$root/scripts/verify.sh" "$dir/scripts/"
+    chmod +x "$dir/scripts/"*.sh
+    printf '.crew/\n' >"$dir/.gitignore"
+    printf 'a\n' >"$dir/src/a.txt"
+    git -C "$dir" init -q -b master
+    git -C "$dir" config user.email selftest@example.invalid
+    git -C "$dir" config user.name selftest
+    git -C "$dir" add -A
+    git -C "$dir" commit -qm base
+  }
+
+  d="$work/task-gate"
+  task_fixture "$d"
+  out="$(cd "$d" && bash scripts/check-task.sh 2>&1)"
+  rc=$?
+  expect_exit "task: a clean tree passes" 0 "$rc" "$out"
+
+  printf 'b\n' >"$d/src/a.txt"
+  out="$(cd "$d" && bash scripts/check-task.sh 2>&1)"
+  rc=$?
+  expect_exit "task: a changed tree with no brief fails" 1 "$rc" "$out"
+  expect_contains "task: the failure names the changed file" 'src/a\.txt' "$out"
+
+  mkdir -p "$d/.crew/tasks/login"
+  printf 'brief\n' >"$d/.crew/tasks/login/brief.md"
+  out="$(cd "$d" && bash scripts/check-task.sh 2>&1)"
+  rc=$?
+  expect_exit "task: an open brief attributes the change" 0 "$rc" "$out"
+
+  out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only task 2>&1)"
+  rc=$?
+  expect_exit "task: verify --only task runs the gate" 0 "$rc" "$out"
+  expect_contains "task: verify names the check" '==> task' "$out"
+
+  cat >"$d/.crew/tasks/login/assembly.md" <<'LOG'
+| Role | Artifact | Command | Exit | Verdict |
+| --- | --- | --- | --- | --- |
+| Captain | `.crew/tasks/login/brief.md` | — | `n/a` | `n/a` |
+| Captain | `.crew/tasks/login/review.md` | — | `n/a` | ACCEPTED |
+LOG
+  out="$(cd "$d" && bash scripts/check-task.sh 2>&1)"
+  rc=$?
+  expect_exit "task: a closed task no longer attributes a change" 1 "$rc" "$out"
+
+  git -C "$d" checkout -- src/a.txt
+  mkdir -p "$d/roleworks"
+  printf 'x\n' >"$d/roleworks/notes.txt"
+  out="$(cd "$d" && bash scripts/check-task.sh 2>&1)"
+  rc=$?
+  expect_exit "task: the crew folder is outside the gate" 0 "$rc" "$out"
+
+  d="$work/task-nohead"
+  mkdir -p "$d/scripts"
+  cp "$root/scripts/check-task.sh" "$d/scripts/"
+  git -C "$d" init -q -b master
+  out="$(cd "$d" && bash scripts/check-task.sh 2>&1)"
+  rc=$?
+  expect_exit "task: no baseline commit is skipped, not failed" 3 "$rc" "$out"
+else
+  skipped "task attribution gate (scripts/check-task.sh absent)"
 fi
 
 # Task scratch stays git-ignored ---------------------------------------------

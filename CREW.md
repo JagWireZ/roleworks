@@ -93,6 +93,7 @@ add `.github/`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `buildspec.yml` or a
 | Check docs | `./scripts/check-docs.sh` |
 | Check crew config | `./scripts/check-crew.sh` |
 | Check a handoff report | `./scripts/check-handoff.sh <file>` |
+| Check task attribution | `./scripts/check-task.sh` |
 | Self-test | `./scripts/selftest.sh` |
 | Install git hook | `./scripts/install-hooks.sh` |
 | Hire into a host (dry run) | `PROJECT_ROOT=<host> ./scripts/hire.sh --dry-run` |
@@ -108,7 +109,8 @@ skipped / anything else failed), never by editing the wrapper.
 Agents are staffed by role from the project's `roster.conf` (`roles=`). Do not take
 a role you were not given; request a handoff instead. The role floor holds
 whatever the config says: an Inspector whenever a Builder is enabled, and never
-the author of the change.
+the author of the change. Every prompt is a task, a question and a one-line fix
+included; there is no size exemption, and the brief is open before the first edit.
 
 ```
 Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Dispatcher
