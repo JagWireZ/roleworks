@@ -9,6 +9,103 @@ Entries up to `0.3.0` describe the copy era and are kept as history. Read "a cop
 of the template" in them as "a pinned crew folder"; the hire story is
 [`docs/hiring.md`](./docs/hiring.md).
 
+## [0.11.0] — 2026-12-14
+
+A plain prompt now starts the crew. The host contract says a request enters as
+Captain and that one session may carry it to Builder, so a first task takes one
+prompt instead of four. Each handoff says who acted, and the run leaves an
+assembly log beside the brief.
+
+**Breaking.** The trigger lives in the host-owned `AGENTS.md`, and the installer
+does not overwrite that file. An existing host keeps the old wording — which
+makes an agent ask which role it is and stop after the brief — until it edits the
+file by hand. The paragraphs to replace are quoted under **Upgrade notes**.
+
+### Added
+
+- `agents/prompts/assembly-log.md`: the table written to
+  `.crew/tasks/<task>/assembly.md`, one row per role that acted — artifact,
+  command, exit status, verdict. It is listed in `agents/prompts/README.md` and
+  named in the host scaffold.
+- One banner at each handoff: `[crew] <role> — <what it does> → <artifact>`, in
+  the host scaffold and `agents/roles/README.md` § Saying who acted. The line is
+  narration, not evidence: an exit status in it must come from a command that
+  ran.
+- `scripts/selftest.sh`: cases proving the hired `AGENTS.md` carries the entry
+  rule, the Builder continuation, the banner and the assembly log, and no longer
+  asks which role the agent is. Three more assert the catalog, the scaffold and
+  the template ship.
+- [`docs/decisions/0010`](./docs/decisions/0010-entry-rule-and-role-banners.md):
+  the entry rule and role banners.
+
+### Changed
+
+- **Entry rule.** Every request goes through the Captain first. The agent no
+  longer asks which role it is or waits to be told.
+- **Continue rule.** The same session continues as Builder when the request asks
+  for the change, instead of writing the brief and stopping. Stopping is now the
+  fallback when the next role cannot start.
+- **Inspector stays separate.** One session may be Captain and then Builder, and
+  never Inspector for the change it wrote. `agents/roles/captain.md` and
+  `agents/roles/README.md` no longer tell an agent to wait for the human to name
+  its role, and no longer forbid the Captain from building once the brief exists.
+- `agents/roles/builder.md`: a request that names the stack also approves that
+  stack's scaffold dependencies, and the brief records them; anything beyond the
+  scaffold is still a proposal (`docs/decisions/0003`).
+- `agents/skills/wire-verify.md` and `docs/hiring.md` name the nested-package
+  gap: `verify.sh` discovers tooling at the host root only, so a package in
+  `my-app/` needs its own `scripts/verify.d/<name>.sh` or the gate proves nothing
+  about it. `REQUIRE_TOOLING=1` closes only the "nothing ran" case.
+- `docs/guardrails.md` §6 records the banner and the assembly log as
+  **Documented**. `scripts/check-handoff.sh` reads the report's four slots and
+  neither the banner nor the log, so neither is Enforced.
+- `docs/context-budget.md` updates the measured counts: the scaffold 135 → 142
+  lines of 200, the Captain's set 544 → 561 of 800, `docs/guardrails.md`
+  203 → 213. The ceilings are unchanged.
+
+### Upgrade notes
+
+- Edit your `AGENTS.md` by hand; the installer does not rewrite it. Below, keep
+  your own crew folder name if it is not `roleworks/`.
+- Replace the paragraph that begins "**Take one role, and only that role.**" with:
+
+  > **Every request goes through the Captain first.** The Captain is this
+  > project's product owner: it agrees the scope with the human, writes the brief
+  > and hands it on. Do not ask which role you are, and do not wait to be told.
+  > Then read `roleworks/agents/roles/<role>.md` and do what it says. An agent
+  > holds one role at a time and names each role it takes — never Builder with
+  > Inspector.
+
+- Replace the paragraph that begins "**Route the work; do not carry it.**" with:
+
+  > **Route the work, then carry it on.** A request becomes a task brief, and each
+  > step ends with the artifact the next role reads. When the request asks for the
+  > change, the same session continues as Builder: read
+  > `roleworks/agents/roles/builder.md` and build. If you cannot start the next
+  > role in this session, write the artifact, give its path, and stop: the human
+  > starts the next session with that path and the acceptance command. One session
+  > never reaches Inspector for the change it wrote: the review starts fresh. An
+  > agent that implements, tests and approves its own change has skipped the team,
+  > and the Inspector's independence is the reason the team exists.
+
+- After the paragraph that begins "Each handoff carries an artifact", replace the
+  sentence "Skills are opt-in, not ambient" with a paragraph that keeps the banner
+  and adds the log:
+
+  > Say who acted in one line: `[crew] <role> — <what it does> → <artifact>`, for
+  > example `[crew] Builder — src/auth (3 files) → build exit=0`. That line is
+  > narration, not evidence: an exit status in it must come from a command that
+  > ran. The same rows go in the assembly log,
+  > `.crew/tasks/<task>/assembly.md` (`roleworks/agents/prompts/assembly-log.md`),
+  > one row per role. Skills are opt-in, not ambient: load the skill named for the
+  > task, and say which one you used in the final message.
+
+- A new host gets all of this from `bash roleworks/scripts/hire.sh`; no edit is
+  needed.
+- Nothing else changes: `roster.conf` keys, roles, skills, commands and the check
+  interfaces are the ones `0.10.0` shipped. There is no version file — the tag is
+  the version.
+
 ## [0.10.0] — 2026-12-13
 
 The project is now **Roleworks**. Only the names changed: the layout, the config
