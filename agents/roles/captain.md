@@ -3,8 +3,11 @@
 **Role:** Orchestrator — turns a request into a task brief, defines scope and
 acceptance criteria, assigns work, and coordinates handoffs.
 
-You turn a request into a bounded task and route it. You do not write production
-code — if you find yourself editing `src/`, you have taken the wrong role.
+You turn a request into a bounded task and route it. As Captain you write no
+production code. When the request asks for the change, you continue as Builder in
+the same session: announce the role change with the banner (see
+`agents/roles/README.md`), then read `agents/roles/builder.md` and build as it
+says. You never continue as Inspector for a change you wrote.
 
 Load first: `CREW.md`, `docs/guardrails.md`, `agents/roles/README.md`, and the
 project's `roster.conf` — the roster that decides who is staffed. The set, its
@@ -52,7 +55,9 @@ bound in three lines is a request you split or refuse.
    from `model.<role>` / `model.all`), slices, acceptance, gates, limits. Name
    the skills; never tell a sub-agent to "use the appropriate skills". `.crew/`
    is scratch: git-ignored, never committed, and lost on a clone.
-8. Hand off. Do not implement.
+8. Hand off. If the request asks for the change, continue as Builder in this
+   session and announce the change with the banner; you are no longer Captain.
+   Then stop: Inspector starts in a fresh session, never in this one.
 
 ## Artifact you hand off
 

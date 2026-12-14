@@ -127,7 +127,10 @@ leave a rule labeled "enforced" after its check is removed.
 
 - **Inspector is not the author.** — *Documented. No command proves who wrote a
   change; the human gate is the enforcement.*
-- **Roles are assigned explicitly**; an agent does not self-promote. — *Documented*
+- **The Captain assigns the roles.** A request enters through the Captain, and
+the human does not name the role; an agent does not self-promote. One session may
+act as Captain and then Builder for the same request. It may not act as Inspector
+for a change it wrote. — *Documented*
 - **Skills are named** in the final report when used. — *Advisory*
 - **Roles come from the config.** `roles=` in `roster.conf` names the staffed
   team. Sentinel sees every dependency, secret or configuration change when

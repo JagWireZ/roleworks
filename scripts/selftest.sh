@@ -223,6 +223,17 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     '^crew_dir=crew$' "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: writes the host contract for this project" \
     'hire-fresh' "$(cat "$d/AGENTS.md" 2>/dev/null)"
+  # The entry rule is the trigger: a plain request must start the crew, and no
+  # session may ask the human which role to use.
+  hired="$(cat "$d/AGENTS.md" 2>/dev/null)"
+  expect_contains "crew trigger: the contract sends every request to the Captain" \
+    'Every request goes through the Captain first' "$hired"
+  expect_contains "crew trigger: the Captain continues as Builder in one session" \
+    'continues as Builder' "$hired"
+  expect_contains "crew trigger: the one-line role banner is defined" \
+    '\[crew\] <role>' "$hired"
+  expect_not_contains "crew trigger: no session asks which role you are" \
+    'If no role is named, ask which one you are|the human names your role' "$hired"
   if [ -x "$d/scripts/verify.sh" ]; then
     ok "hire: writes an executable host wrapper"
   else

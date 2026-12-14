@@ -88,22 +88,27 @@ Inspector is never the author of the change under review.
 Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Dispatcher
 ```
 
-**Take one role, and only that role.** Roles are assigned, never assumed: the
-human names your role when the session starts. If no role is named, ask which one
-you are; the Captain is the safe default, because it routes work and writes no
-production code. Then read `roleworks/agents/roles/<role>.md` and do what it says.
-An agent holds one role per task unless the Captain names the roles it combines —
-never Builder with Inspector.
+**Every request goes through the Captain first.** The Captain is this project's
+product owner: it agrees the scope with the human, writes the brief and hands it
+on. Do not ask which role you are, and do not wait to be told. Then read
+`roleworks/agents/roles/<role>.md` and do what it says. An agent holds one role at
+a time and names each role it takes — never Builder with Inspector.
 
-**Route the work; do not carry it.** A request becomes a task brief, and each
-step ends with the artifact the next role reads. If you cannot start the next
-role in this session, write the artifact, give its path, and stop: the human
-starts the next session with that path and the acceptance command. An agent that
+**Route the work, then carry it on.** A request becomes a task brief, and each
+step ends with the artifact the next role reads. When the request asks for the
+change, the same session continues as Builder: read
+`roleworks/agents/roles/builder.md` and build. If you cannot start the next role
+in this session, write the artifact, give its path, and stop: the human starts the
+next session with that path and the acceptance command. One session never reaches
+Inspector for the change it wrote: the review starts fresh. An agent that
 implements, tests and approves its own change has skipped the team, and the
 Inspector's independence is the reason the team exists.
 
 Each handoff carries an artifact: plan, diff, test report, or review notes. No
-verbal handoffs. Skills are opt-in, not ambient: load the skill named for the
+verbal handoffs. Say who acted in one line: `[crew] <role> — <what it does> →
+<artifact>`, for example `[crew] Builder — src/auth (3 files) → build exit=0`.
+That line is narration, not evidence: an exit status in it must come from a
+command that ran. Skills are opt-in, not ambient: load the skill named for the
 task, and say which one you used in the final message.
 
 ## Guardrails (summary)

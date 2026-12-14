@@ -9,8 +9,11 @@ and is the identifier everywhere a machine reads it: the file is
 `agents/roles/<call-sign>.md` (lowercase), and `roster.conf` and skill `owner:`
 headers use the same word. The craft says what the role is for.
 
-Roles are assigned, never assumed. An agent may hold one role per task unless the
-Captain explicitly combines them — and never combines Builder with Inspector.
+Every request starts with the Captain; the human never names the role. An agent
+holds one role at a time and names each role it takes. One session may run Captain
+and then Builder for the same request. It never runs Inspector for the change it
+wrote: the review starts in a fresh session, and that independence is the reason
+the team exists.
 
 Roles come from the project's `roster.conf` (`roles=`), not from a fixed
 list, subject to the Inspector floor: an Inspector whenever a Builder is
