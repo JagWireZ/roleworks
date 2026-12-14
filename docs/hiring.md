@@ -152,6 +152,15 @@ stays in place when the pin moves.
 4. Add top-level folders as they appear, and set `layout=` when you want every
    one of them enforced ([schema](./crew-config.md)).
 
+A package in a subfolder is the gap this leaves, and the most common first task
+falls into it. `verify.sh` discovers tooling at the host root only, so an app in
+`my-app/` is never built or linted; a green run proves the crew's checks and
+nothing about the app. `REQUIRE_TOOLING=1` does not catch it either — it requires
+some root check to run, not yours. Give the package its own
+`scripts/verify.d/my-app.sh` that runs its build, lint and tests, and confirm
+breaking it makes the gate fail. Details:
+[`wire-verify`](../agents/skills/wire-verify.md) § A package in a subfolder.
+
 ## Upgrading
 
 ```bash

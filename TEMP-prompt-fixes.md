@@ -70,15 +70,21 @@ phase added the catalog copy, the log and the rule.
 
 ## P2 — Remove the two friction points the test hit
 
-- [ ] **8. Document the nested-package gate gap.**
+**Status: complete and verified** (`bash scripts/check-docs.sh` exit 0,
+`bash scripts/selftest.sh` 179 passed, 0 failed). Both items are prose, so the
+gate is the docs check and the suite, not a new test.
+
+- [x] **8. Document the nested-package gate gap.**
   - **Files:** `agents/skills/wire-verify.md`, `docs/hiring.md` (§ After the crew is in place).
   - **Change:** say plainly that `verify.sh` discovers tooling at the host root only. A package in a subfolder (`my-app/`) needs `scripts/verify.d/<name>.sh` that runs its build and lint, or the gate proves nothing about it.
   - **Why:** my run passed the gate while the app was never checked. A green run said "crew, docs" and nothing about the app. `REQUIRE_TOOLING=1` would have failed. That is the gap the crew itself calls out, applied to the most common first task.
+  - **Done:** `agents/skills/wire-verify.md` gains § A package in a subfolder with a `scripts/verify.d/my-app.sh` example and the 0/3/failure contract; `docs/hiring.md` § After the crew is in place states the same and links to it. Both now say `REQUIRE_TOOLING=1` closes only the "nothing ran" case, not "your package didn't run" — the plan's note that it would have failed held only because that host had no root tooling. Confirmed in `scripts/verify.sh`: root files at `:188`, `:198`, `:211`, `:216`, and the `verify.d` loop at `:224` never walks down.
 
-- [ ] **9. Make the dependency gate usable on a first task.**
+- [x] **9. Make the dependency gate usable on a first task.**
   - **File:** `agents/roles/builder.md` ("Gates you may not pass").
   - **Change:** add one clause: "When the owner's request names the stack, that names its scaffold dependencies as approved; record it in the brief. Anything beyond that is a proposal."
   - **Why:** the first real task on a new project always adds dependencies. Without the clause, Builder must stop and ask, or break its own gate. My brief had to reason it out by hand.
+  - **Done:** `agents/roles/builder.md` § Gates you may not pass now says a request that names the stack approves that stack's scaffold dependencies, and the brief records them; anything beyond the scaffold is a proposal. It sits beside the existing `docs/decisions/0003` reference rather than replacing it, and it does not let Builder edit the brief — the Captain writes that.
 
 ---
 

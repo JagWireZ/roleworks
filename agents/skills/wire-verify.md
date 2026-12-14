@@ -66,10 +66,45 @@ runs the crew's checks against this project.
    expectation), run both commands, and confirm both now exit `1`. Restore it and
    confirm `0` again. Then commit.
 
+## A package in a subfolder
+
+`verify.sh` discovers tooling at the host root only: `package.json`,
+`pyproject.toml` or `setup.cfg`, `Cargo.toml`, and a `Makefile` with a `check:`
+target. It never walks into subdirectories. An app in `my-app/` is therefore
+invisible to it: the gate goes green, proves the crew's own checks, and says
+nothing about the app.
+
+`REQUIRE_TOOLING=1` does not close this gap. It fails when no project check ran
+at all — root tooling that exists and passes hides the nested package instead of
+exposing it.
+
+Register the package as its own check, and leave the wrapper alone:
+
+```bash
+# scripts/verify.d/my-app.sh — exit 0 ok, 3 skipped, anything else failed
+set -euo pipefail
+command -v npm >/dev/null || exit 3   # absent tool is a skip, not a failure
+cd "$PROJECT_ROOT/my-app"
+npm ci --silent
+npm run lint
+npm run build
+npm test
+```
+
+The wrapper exports `PROJECT_ROOT`, runs `scripts/verify.d/*.sh` in name order,
+labels each one `verify.d/<name>`, and keeps going after a failure. Exit `3` only
+when the tool the script needs is genuinely absent — a skip appears under `NOT
+PROVEN:`, which is honest, while exit `0` from a script that never ran the build
+is not.
+
 ## Done when
 
 - `./scripts/verify.sh` exits `0` and prints at least `typecheck` and `test`.
+- Every package in a subfolder has its own `scripts/verify.d/<name>.sh`, and
+  breaking its build makes the gate fail.
 - `REQUIRE_TOOLING=1 ./scripts/verify.sh` exits `0` — the whole point of the
   skill.
 - With one deliberately broken test, both commands exit `1`.
+- A broken nested package fails the run through its `verify.d` check, not
+  silently passes.
 - `git status --porcelain` is clean and the lockfile is committed.

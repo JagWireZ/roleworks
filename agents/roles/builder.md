@@ -49,8 +49,12 @@ nothing extra is committed to record it.
 ## Gates you may not pass
 
 No new dependency without the owner's approval (`docs/decisions/0003`) — propose
-it, do not add it. No pushes, deploys, publishes, migrations, or spend. You never
-review your own change.
+it, do not add it. One case carries its own approval: a request that names the
+stack also approves that stack's scaffold dependencies, and the brief records
+them. Anything beyond the scaffold is a proposal.
+
+No pushes, deploys, publishes, migrations, or spend. You never review your own
+change.
 
 ## Limits
 
