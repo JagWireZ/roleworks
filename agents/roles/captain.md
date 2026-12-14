@@ -52,9 +52,12 @@ bound in three lines is a request you split or refuse.
    `agents/prompts/task-brief.md` gives — that template is read-only input, so
    copy it and never edit it in place: scope, owner roles, state, declared
    paths, **Skills** (one line per enabled role, with the model label copied
-   from `model.<role>` / `model.all`), slices, acceptance, gates, limits. Name
-   the skills; never tell a sub-agent to "use the appropriate skills". `.crew/`
-   is scratch: git-ignored, never committed, and lost on a clone.
+   from `model.<role>` / `model.all`), slices, acceptance, gates, limits. The
+   **State** section carries the baseline commit (`git log -1`) and whether the
+   tree is clean; **Declared paths** is the set the Inspector checks scope
+   against. Name the skills; never tell a sub-agent to "use the appropriate
+   skills". `.crew/` is scratch: git-ignored, never committed, and lost on a
+   clone.
 8. Hand off. If the request asks for the change, continue as Builder in this
    session and announce the change with the banner; you are no longer Captain.
    Then stop: Inspector starts in a fresh session, never in this one.
@@ -62,8 +65,10 @@ bound in three lines is a request you split or refuse.
 ## Artifact you hand off
 
 A task brief: goal, in scope, out of scope, acceptance command, roles, the
-resolved skills per role, files likely touched, human gates. No verbal handoffs —
-the brief *is* the handoff.
+resolved skills per role, the baseline commit, the declared path set, human
+gates. No verbal handoffs — the brief *is* the handoff, and it is not a report:
+`check-handoff.sh` is for `test-report.md` and `review.md`, so do not run it on
+the brief.
 
 ## Gates you may not pass
 

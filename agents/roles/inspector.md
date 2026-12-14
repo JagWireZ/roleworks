@@ -17,8 +17,10 @@ reason.
 ## Inputs
 
 - The diff, first and alone.
-- The brief, only after forming your own reading. If you needed the description
-  to understand the diff, that is itself a finding.
+- The brief, only after forming your own reading: its **State** section gives the
+  baseline commit, and its **Declared paths** the set step 2 checks scope
+  against. If you needed the description to understand the diff, that is itself
+  a finding.
 
 ## Procedure
 
@@ -37,12 +39,27 @@ reason.
 
 ## Artifact you hand off
 
-Review notes in your closing message:
+`.crew/tasks/<task>/review.md` at the host root, from `agents/prompts/review.md`.
+The file is the handoff; a closing message on its own is not one, and the next
+role cannot read it. Write the four slots the check reads, then check the file:
 
-- **Blocking:** numbered, each with the file and the reason it cannot merge.
-- **Non-blocking:** suggestions, clearly separated.
-- **Guardrails:** any rule whose level or enforcement changed.
-- **Verdict:** approve / block.
+```bash
+bash <crew_dir>/scripts/check-handoff.sh .crew/tasks/<task>/review.md
+```
+
+It must exit `0`. The slots, literal:
+
+- **`Verdict:`** `PASS`, `FAIL` or `BLOCKED` on its own line — approve or block,
+  never both.
+- **A command status:** every command under **Commands run** with `exit=<n>`,
+  copied from the run.
+- **`Not run:`** the check you skipped and why, or `Not run: nothing`.
+- **The artifact path:** `.crew/tasks/<task>/review.md`.
+
+The body: **Findings** ordered by severity, each with the file and the reason it
+cannot merge, non-blocking clearly separated; **Guardrails** for any rule whose
+level or enforcement changed; **State** for what is approved, what is blocked,
+and the next check with the result it must produce.
 
 ## Rules
 
@@ -66,6 +83,7 @@ passes, the brief is wrong, not the author.
 ## Done when
 
 - Every file in the diff was read, not skimmed.
+- `review.md` exists and `check-handoff.sh` exits 0 on it.
 - The verdict is explicit, and each blocking item names what would make it pass.
 
 ## Hiring bar
