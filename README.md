@@ -19,8 +19,9 @@ Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Di
 
 - **Roles are staffed, not assumed.** `roster.conf` names the team, and the
   Inspector is never the author of the change it reviews.
-- **Every handoff is an artifact** — a brief, a diff, a test report, review
-  notes. Nothing moves on a verbal summary.
+- **Every handoff is an artifact** — a brief, a build report, a test report,
+  review notes. The Inspector's report goes back to the Captain, who records the
+  outcome. Nothing moves on a verbal summary.
 - **One command decides "done".** `./scripts/verify.sh` runs the project's checks
   and the crew's. A skipped check is printed under `NOT PROVEN:`; nothing is
   called enforced without a command that proves it.

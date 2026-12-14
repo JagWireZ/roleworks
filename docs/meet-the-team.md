@@ -17,7 +17,8 @@ contract.
 Captain works out what success looks like: scope, acceptance criteria, and who
 needs to be involved. It assigns the work and coordinates the handoffs.
 
-**Handoff** — A task brief with scope, acceptance criteria and role assignments.
+**Handoff** — A task brief with scope, acceptance criteria and role assignments,
+and the closing decision in the assembly log after review.
 
 ## Builder · Implementer
 
@@ -26,7 +27,8 @@ needs to be involved. It assigns the work and coordinates the handoffs.
 Builder reads the surrounding code, makes the scoped change, and runs the
 relevant checks.
 
-**Handoff** — The diff, a short explanation, and a record of the checks run.
+**Handoff** — `.crew/tasks/<task>/build-report.md`: the diff, what changed, and
+the checks run with their exit statuses.
 
 ## Gauntlet · Tester
 
@@ -35,8 +37,8 @@ relevant checks.
 Gauntlet checks the change against the acceptance criteria, exercises edge cases,
 and looks for regressions.
 
-**Handoff** — A test report with the commands run and what passed, failed or was
-skipped.
+**Handoff** — `.crew/tasks/<task>/test-report.md`: the commands run and what
+passed, failed or was skipped.
 
 ## Inspector · Reviewer
 
@@ -45,7 +47,8 @@ skipped.
 Inspector reviews Builder's diff independently: correctness, scope, and whether
 the change weakens a guardrail.
 
-**Handoff** — An approval, or a blocking verdict with specific findings.
+**Handoff** — `.crew/tasks/<task>/review.md`: an approval or a blocking verdict
+with specific findings, returned to Captain.
 
 ## Sentinel · Security
 
@@ -90,8 +93,10 @@ instructions.
 ## How they work together
 
 Captain briefs Builder; Builder hands off the diff and checks. Gauntlet verifies
-behavior against the brief while Inspector reviews the diff independently.
-Sentinel and Scribe join when security or docs are affected. When a release
-changes setup, onboarding or a user-facing workflow, Scout walks the journey of a
-first-time user. Dispatcher packages the release, Scout's verdict included, for
-the human owner, who decides whether to ship.
+behavior against the brief while Inspector reviews the diff independently. The
+review goes back to Captain, who records accepted or changes requested in the
+assembly log and sends a failed review back to Builder. Sentinel and Scribe join
+when security or docs are affected. When a release changes setup, onboarding or a
+user-facing workflow, Scout walks the journey of a first-time user. Dispatcher
+packages the release, Scout's verdict included, for the human owner, who decides
+whether to ship.

@@ -33,10 +33,10 @@ Owner role: any, at the end of its part.
    omitting it is how the next agent inherits a false assumption.
 
 3. Write the artifact to the task folder, `.crew/tasks/<task>/` at the host root:
-   `brief.md`, `test-report.md` or `review.md` (`docs/guardrails.md` §6). The
-   folder is scratch — git-ignored, never committed, lost on a clone — so nothing
-   extra is committed for the handoff; a durable decision goes to the host's
-   `docs/decisions/`.
+   `brief.md`, `build-report.md`, `test-report.md`, `review.md` or
+   `acceptance-report.md` (`docs/guardrails.md` §6). The folder is scratch —
+   git-ignored, never committed, lost on a clone — so nothing extra is committed
+   for the handoff; a durable decision goes to the host's `docs/decisions/`.
 
 4. Run `bash <crew_dir>/scripts/check-handoff.sh <report>` on the written report
    before handing off. It must exit 0: `Verdict:`, `exit=<n>`, `Not run:` and the

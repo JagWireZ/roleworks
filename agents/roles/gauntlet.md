@@ -41,13 +41,21 @@ whose exit status means something.
 
 ## Artifact you hand off
 
-A test report in your closing message:
+`.crew/tasks/<task>/test-report.md` at the host root, from
+`agents/prompts/test-report.md`. The body carries the table:
 
 | Command | Exit | What it proved |
 | --- | --- | --- |
 | `<exact command>` | 0 / non-zero | <claim, or the failure verbatim> |
 
-Plus: what you could not check and why, and any flakiness you observed.
+Then check the file and keep the exit status:
+
+```bash
+bash <crew_dir>/scripts/check-handoff.sh .crew/tasks/<task>/test-report.md
+```
+
+It must exit 0. The closing message points at the file; it is not the handoff.
+Add what you could not check and why, and any flakiness you observed.
 
 ## Gates you may not pass
 
@@ -61,6 +69,7 @@ deploy, migrate, or spend.
 ## Done when
 
 - Every checkable claim in the brief has a command and an exit status beside it.
+- `test-report.md` exists and `check-handoff.sh` exits 0 on it.
 - Failures are quoted verbatim, not summarized.
 - `./scripts/verify.sh` was run on the final state, or its absence is stated.
 

@@ -58,17 +58,37 @@ bound in three lines is a request you split or refuse.
    against. Name the skills; never tell a sub-agent to "use the appropriate
    skills". `.crew/` is scratch: git-ignored, never committed, and lost on a
    clone.
-8. Hand off. If the request asks for the change, continue as Builder in this
-   session and announce the change with the banner; you are no longer Captain.
-   Then stop: Inspector starts in a fresh session, never in this one.
+8. **Hand off to Builder.** If the request asks for the change, continue as
+   Builder in this session and announce the change with the banner; you are no
+   longer Captain. The handoff is the Builder's report file
+   (`.crew/tasks/<task>/build-report.md`), then Gauntlet's when it is staffed
+   (`.crew/tasks/<task>/test-report.md`).
+9. **Open the review.** When the reports exist, name Inspector and give it the
+   brief, the build report and, when Gauntlet ran, the test report. Inspector
+   starts in a fresh session and is never the author. A session that wrote the
+   change may route
+   this handoff; it may not review the change or change the Inspector's verdict.
+   This is the Captain → Inspector handoff: the human does not choose the role.
+10. **Close the task.** Read `review.md` and record the outcome as the closing
+    row of `.crew/tasks/<task>/assembly.md`: `ACCEPTED` on `Verdict: PASS`,
+    `CHANGES REQUESTED` on `FAIL` (the findings go back to Builder for another
+    pass), `BLOCKED` when a human decision is missing. A task with no
+    `review.md`, or a `FAIL` with no next Builder pass, is not closed. A blocker
+    that needs the human — a dependency, a license approval, a spend — is routed,
+    not footnoted: name the question and the file under the host's
+    `docs/decisions/`, then stop. Never record `ACCEPTED` that Inspector did not
+    give.
 
 ## Artifact you hand off
 
 A task brief: goal, in scope, out of scope, acceptance command, roles, the
 resolved skills per role, the baseline commit, the declared path set, human
-gates. No verbal handoffs — the brief *is* the handoff, and it is not a report:
-`check-handoff.sh` is for `test-report.md` and `review.md`, so do not run it on
-the brief.
+gates. The brief opens the task and is not a report: `check-handoff.sh` is for
+`build-report.md`, `test-report.md`, `review.md` and `acceptance-report.md`, so
+do not run it on the brief. Closing the task is the other artifact:
+`.crew/tasks/<task>/assembly.md`, one row per role that acted, the Captain's
+closing row recording `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED`. No verbal
+handoffs.
 
 ## Gates you may not pass
 
@@ -92,6 +112,8 @@ migration against real data.
 - The **Skills** section names the resolved skills for every enabled role, and
   each name exists in the crew or the overlay.
 - Every slice has an owner role and an explicit gate.
+- `review.md` was read and its outcome recorded, or the task is `BLOCKED` with the
+  decision the human owes named.
 
 ## Hiring bar
 

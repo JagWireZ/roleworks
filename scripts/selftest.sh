@@ -243,6 +243,23 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   else
     no "crew banner: the assembly log template ships"
   fi
+  # The review loop: the reports are files, and the Captain hands the review on
+  # and records its outcome instead of ending at "start an Inspector session".
+  expect_contains "crew loop: the scaffold returns the review to the Captain" \
+    'review\.md' "$hired"
+  expect_contains "crew loop: the Captain records a changes-requested outcome" \
+    'CHANGES REQUESTED' "$hired"
+  if [ -f "$root/agents/prompts/build-report.md" ]; then
+    ok "crew loop: the build report template ships"
+  else
+    no "crew loop: the build report template ships"
+  fi
+  expect_contains "crew loop: Builder hands off a checked report file" \
+    'build-report\.md' "$(cat "$root/agents/roles/builder.md" 2>/dev/null)"
+  expect_contains "crew loop: Gauntlet hands off a checked report file" \
+    'test-report\.md' "$(cat "$root/agents/roles/gauntlet.md" 2>/dev/null)"
+  expect_contains "crew loop: the Captain closes the task" \
+    'assembly\.md' "$(cat "$root/agents/roles/captain.md" 2>/dev/null)"
   if [ -x "$d/scripts/verify.sh" ]; then
     ok "hire: writes an executable host wrapper"
   else

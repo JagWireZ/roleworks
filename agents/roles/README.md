@@ -33,17 +33,20 @@ do not restate its contents here.
 Captain → Builder → Gauntlet → Inspector → Scout → human gate → Dispatcher
 ```
 
-A typical change goes Captain → Builder → Gauntlet → Inspector. Sentinel and
-Scribe join when the change touches their areas. When a release changes setup,
-onboarding, or a user-facing workflow, Scout walks the documented journey before
-Dispatcher prepares it. The human owner controls publishing and deployment.
+A typical change goes Captain → Builder → Gauntlet → Inspector. The Inspector's
+report goes back to the Captain, not to the human: the Captain opens the review
+after Builder and Gauntlet, and closes the task by recording `ACCEPTED`,
+`CHANGES REQUESTED` or `BLOCKED` in the assembly log. Sentinel and Scribe join
+when the change touches their areas. When a release changes setup, onboarding, or
+a user-facing workflow, Scout walks the documented journey before Dispatcher
+prepares it. The human owner controls publishing and deployment.
 
 | Call sign | Role | What they do | Hands off | Must not |
 | --- | --- | --- | --- | --- |
-| [Captain](./captain.md) | Orchestrator | Turns a request into a task brief, defines scope and acceptance criteria, assigns work, and coordinates handoffs. | Task brief with in/out of scope | Write production code |
-| [Builder](./builder.md) | Implementer | Makes the scoped code or configuration change and hands off the diff with a record of the checks run. | Diff + reasoning + checks run | Refactor beyond scope; self-approve |
-| [Gauntlet](./gauntlet.md) | Tester | Verifies acceptance criteria, exercises edge cases and regressions, and reports what passed, failed, or was skipped. | Test report: what ran, what passed, what did not | Weaken or skip tests to get green |
-| [Inspector](./inspector.md) | Reviewer | Independently reviews Builder's changes for correctness, scope, and weakened guardrails, and approves or blocks with specific findings. | Review notes with explicit approve/block | Review its own work; fix code silently |
+| [Captain](./captain.md) | Orchestrator | Turns a request into a task brief, defines scope and acceptance criteria, assigns work, opens the review, and records the outcome. | Task brief; closing decision in `assembly.md` | Write production code |
+| [Builder](./builder.md) | Implementer | Makes the scoped code or configuration change and hands off the diff with a record of the checks run. | `build-report.md`: diff, checks with exit status, what was not checked | Refactor beyond scope; self-approve |
+| [Gauntlet](./gauntlet.md) | Tester | Verifies acceptance criteria, exercises edge cases and regressions, and reports what passed, failed, or was skipped. | `test-report.md`: what ran, what passed, what did not | Weaken or skip tests to get green |
+| [Inspector](./inspector.md) | Reviewer | Independently reviews Builder's changes for correctness, scope, and weakened guardrails, and approves or blocks with specific findings. | `review.md`: explicit approve/block, back to the Captain | Review its own work; fix code silently |
 | [Sentinel](./sentinel.md) | Security | Reviews risks involving dependencies, secrets, configuration, permissions, and data exposure, flags blockers, and proposes mitigations. | Risk list with severity | Approve a change it authored |
 | [Scribe](./scribe.md) | Docs Keeper | Updates the docs affected by a change and records significant architecture decisions and their rationale. | Doc diff + ADR when needed | Invent architecture that does not exist |
 | [Scout](./scout.md) | User Acceptance Tester | Starts from a clean environment, follows the published setup and main workflow as a first-time user, and records where the instructions stop being enough. | Acceptance report: Ready / Blocked / Incomplete mapped to PASS / FAIL / BLOCKED, with steps, results, and suggested fixes | Approve the release; fix product or docs |
@@ -52,13 +55,15 @@ Dispatcher prepares it. The human owner controls publishing and deployment.
 ## Staffing a task
 
 1. Captain writes the brief.
-2. Builder changes code.
-3. Gauntlet produces the report.
-4. Inspector reads the diff cold.
-5. Sentinel and Scribe join when the change touches security or docs.
-6. Scout walks the documented journey when a release changes setup, onboarding, or a user-facing workflow.
-7. Human approves anything irreversible.
-8. Dispatcher prepares the release when one is needed.
+2. Builder changes code and writes the build report.
+3. Gauntlet produces the test report.
+4. Inspector reads the diff cold and writes the review report.
+5. Captain records the outcome in `assembly.md`: accepted, changes requested
+   (back to step 2), or blocked on a named decision.
+6. Sentinel and Scribe join when the change touches security or docs.
+7. Scout walks the documented journey when a release changes setup, onboarding, or a user-facing workflow.
+8. Human approves anything irreversible.
+9. Dispatcher prepares the release when one is needed.
 
 ## Saying who acted
 

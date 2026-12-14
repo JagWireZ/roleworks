@@ -9,8 +9,9 @@ Scope: <one sentence: what this task changes>. Not in scope: <the adjacent thing
 someone will assume is included>.
 
 Owner role: Captain wrote this brief. It hands work to Builder, then Gauntlet,
-then Inspector (never the author). Sentinel and Scribe join when the change
-touches their areas. Human gates are named below.
+then Inspector (never the author), then back to the Captain, who records the
+outcome. Sentinel and Scribe join when the change touches their areas. Human
+gates are named below.
 
 ## State when this brief was written
 
@@ -98,7 +99,9 @@ owner's approval first>.
 - Every slice's acceptance command was run on the final state, and the handoff
   quotes the command and its exit status — including the failure path.
 - `bash <crew_dir>/scripts/check-handoff.sh <report>` exits 0 on the written
-  report: `Verdict:`, `exit=<n>`, `Not run:` and the artifact path are present.
+  reports: `Verdict:`, `exit=<n>`, `Not run:` and the artifact path are present.
+- `review.md` exists and the Captain's closing row in `assembly.md` records
+  `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED`.
 - Guardrail levels in `docs/guardrails.md` match reality: nothing labeled
   `Enforced` without a command that fails when it breaks.
 - `./scripts/verify.sh` exits 0, or its failure is reported as a failure.

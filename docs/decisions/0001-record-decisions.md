@@ -18,6 +18,7 @@ Index:
 | 0008 | Roles are named by call sign            | accepted |
 | 0009 | A host hires the crew                   | accepted |
 | 0010 | Entry rule and role banners             | accepted |
+| 0011 | The review loop closes through Captain  | accepted |
 
 ## Template
 

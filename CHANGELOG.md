@@ -9,6 +9,64 @@ Entries up to `0.3.0` describe the copy era and are kept as history. Read "a cop
 of the template" in them as "a pinned crew folder"; the hire story is
 [`docs/hiring.md`](./docs/hiring.md).
 
+## [Unreleased]
+
+The review loop now closes through the Captain. Builder and Gauntlet leave report
+files a fresh session can read, the Captain hands the change to Inspector after
+the build, and the Captain records the outcome — so a task can no longer end at
+"start an Inspector session" with no review.
+
+**Breaking.** The new step lives in the host-owned `AGENTS.md`, which the
+installer never overwrites. An existing host keeps the old wording until it edits
+the file by hand; the paragraphs are quoted under **Upgrade notes**.
+
+### Added
+
+- `agents/prompts/build-report.md`: Builder's handoff artifact at
+  `.crew/tasks/<task>/build-report.md`, with the four slots `check-handoff.sh`
+  reads.
+- `docs/decisions/0011-the-review-loop.md`.
+
+### Changed
+
+- `agents/roles/builder.md` and `agents/roles/gauntlet.md`: the handoff is a
+  checked report file, not a closing message.
+- `agents/roles/captain.md`: hands the brief and reports to Inspector after the
+  build, and records `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED` as the closing
+  row of `assembly.md`.
+- `agents/roles/inspector.md`: `review.md` goes back to the Captain.
+- `agents/templates/AGENTS.host.md`, `CREW.md`, `docs/guardrails.md` §6–7,
+  `agents/roles/README.md`, `agents/prompts/assembly-log.md`,
+  `agents/prompts/task-brief.md`, `agents/skills/handoff.md` and
+  `docs/meet-the-team.md` state the return path.
+- `scripts/selftest.sh` asserts the build report template ships and the hired
+  contract keeps the closing step.
+- `docs/context-budget.md` updates the measured counts.
+
+### Upgrade notes
+
+- Edit your `AGENTS.md` by hand; the installer does not rewrite it. Below, keep
+  your own crew folder name if it is not `roleworks/`.
+- In the paragraph that begins "**Route the work, then carry it on.**", replace
+  the sentence "If you cannot start the next role in this session..." with:
+
+  > After the Builder's report (and Gauntlet's test report, when it is staffed), a
+  > session that did not write the change opens as Captain and hands the brief and
+  > the reports to Inspector. If your harness cannot start that session, write the
+  > artifacts, name the next role, its input paths and the acceptance command, and
+  > stop: the human starts the session but does not choose the role.
+
+- After the paragraph that begins "Each handoff carries an artifact", add:
+
+  > The Inspector's `review.md` comes back to the Captain, who records the outcome
+  > as the closing row of the assembly log: `ACCEPTED`, `CHANGES REQUESTED` (the
+  > findings go back to Builder) or `BLOCKED` (the decision the human owes). A task
+  > with no review, or with changes requested and no next pass, is not done.
+
+- Nothing else changes: `roster.conf` keys, roles, skills, commands and the check
+  interfaces are the ones `0.11.0` shipped. There is no version file — the tag is
+  the version.
+
 ## [0.11.0] — 2026-12-14
 
 A plain prompt now starts the crew. The host contract says a request enters as

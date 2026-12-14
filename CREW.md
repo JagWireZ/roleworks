@@ -120,7 +120,11 @@ workflow. The human owner controls publishing.
 
 - The **Captain** owns scope: it says what is in and out of the task.
 - The **Inspector** must not be the agent that wrote the change.
-- Each handoff carries an artifact: plan, diff, test report or review notes.
+- Each handoff carries an artifact: plan, build report, test report or review
+  notes.
+- The **Captain** opens the review after the build and closes the task after
+  Inspector: the review report goes back to the Captain, who records `ACCEPTED`,
+  `CHANGES REQUESTED` or `BLOCKED` in the task's assembly log.
 - Skills are opt-in: the Captain names them in the brief's **Skills** section;
   load the ones named for your role and say which you used.
 

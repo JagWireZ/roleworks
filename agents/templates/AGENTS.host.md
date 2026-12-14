@@ -15,7 +15,7 @@ preference). It is vendor content: read it, never edit it. Project-specific role
 and skills go in the optional `crew-local/` overlay, at the same relative paths;
 a name present in both resolves to the overlay.
 
-Task scratch — briefs, test reports and review notes — goes in
+Task scratch — briefs, build reports, test reports and review notes — goes in
 `.crew/tasks/<task>/` at this root, outside the crew folder: git-ignored by the
 block `scripts/hire.sh` adds to `.gitignore`, never committed, and lost on a
 clone. Durable decisions belong in this project's `docs/decisions/`.
@@ -97,21 +97,29 @@ a time and names each role it takes — never Builder with Inspector.
 **Route the work, then carry it on.** A request becomes a task brief, and each
 step ends with the artifact the next role reads. When the request asks for the
 change, the same session continues as Builder: read
-`roleworks/agents/roles/builder.md` and build. If you cannot start the next role
-in this session, write the artifact, give its path, and stop: the human starts the
-next session with that path and the acceptance command. One session never reaches
-Inspector for the change it wrote: the review starts fresh. An agent that
-implements, tests and approves its own change has skipped the team, and the
-Inspector's independence is the reason the team exists.
+`roleworks/agents/roles/builder.md` and build. After the Builder's report (and
+Gauntlet's test report, when it is staffed), a session that did not write the
+change opens as Captain and hands the brief and the reports to Inspector. If your
+harness cannot start that session, write the artifacts, name the next role, its
+input paths and the acceptance command, and stop: the human starts the session
+but does not choose the role. One session never reaches Inspector for the change
+it wrote: the review starts fresh. An agent that implements, tests and approves
+its own change has skipped the team, and the Inspector's independence is the
+reason the team exists.
 
-Each handoff carries an artifact: plan, diff, test report, or review notes. No
-verbal handoffs. Say who acted in one line: `[crew] <role> — <what it does> →
-<artifact>`, for example `[crew] Builder — src/auth (3 files) → build exit=0`.
-That line is narration, not evidence: an exit status in it must come from a
-command that ran. The same rows go in the assembly log,
+Each handoff carries an artifact: plan, build report, test report, or review
+notes. No verbal handoffs. Say who acted in one line: `[crew] <role> — <what it
+does> → <artifact>`, for example `[crew] Builder — src/auth (3 files) → build
+exit=0`. That line is narration, not evidence: an exit status in it must come
+from a command that ran. The same rows go in the assembly log,
 `.crew/tasks/<task>/assembly.md` (`<crew>/agents/prompts/assembly-log.md`), one
 row per role. Skills are opt-in, not ambient: load the skill named for the task,
 and say which one you used in the final message.
+
+The Inspector's `review.md` comes back to the Captain, who records the outcome as
+the closing row of the assembly log: `ACCEPTED`, `CHANGES REQUESTED` (the findings
+go back to Builder) or `BLOCKED` (the decision the human owes). A task with no
+review, or with changes requested and no next pass, is not done.
 
 ## Guardrails (summary)
 

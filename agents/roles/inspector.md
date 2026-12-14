@@ -21,6 +21,9 @@ reason.
   baseline commit, and its **Declared paths** the set step 2 checks scope
   against. If you needed the description to understand the diff, that is itself
   a finding.
+- Then the build report (`.crew/tasks/<task>/build-report.md`) and the test
+  report when Gauntlet ran: they name what the author could not check, which you
+  verify yourself instead of inheriting.
 
 ## Procedure
 
@@ -61,6 +64,12 @@ cannot merge, non-blocking clearly separated; **Guardrails** for any rule whose
 level or enforcement changed; **State** for what is approved, what is blocked,
 and the next check with the result it must produce.
 
+The report goes back to the Captain, who records the outcome in the task's
+`assembly.md`. `PASS` is an approval; `FAIL` returns the findings to Builder for
+another pass, each blocking item naming what would make it pass; `BLOCKED` names
+a human decision or a missing input. You do not mark the task accepted yourself,
+and you do not edit the assembly log.
+
 ## Rules
 
 - Do not fix the code. Report it; the Builder changes it.
@@ -85,6 +94,7 @@ passes, the brief is wrong, not the author.
 - Every file in the diff was read, not skimmed.
 - `review.md` exists and `check-handoff.sh` exits 0 on it.
 - The verdict is explicit, and each blocking item names what would make it pass.
+- The verdict is actionable by the Captain with no follow-up question.
 
 ## Hiring bar
 

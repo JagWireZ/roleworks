@@ -29,6 +29,9 @@ what actually happened.
 5. Stay inside the declared paths. A file outside them is scope creep even when
    your change is an improvement; report it instead.
 6. Commit one logical change, one line, no attribution (`docs/conventions.md`).
+7. Write the build report (`.crew/tasks/<task>/build-report.md`, from
+   `agents/prompts/build-report.md`) and run `check-handoff.sh` on it. The report,
+   not the closing message, is what the next role reads.
 
 ## What you may run without asking
 
@@ -42,9 +45,18 @@ spends money.
 
 ## Artifact you hand off
 
-The diff, plus a closing message: what changed, why, which commands ran with exit
-statuses, what you assumed, what you could not check. The message is the handoff —
-nothing extra is committed to record it.
+`.crew/tasks/<task>/build-report.md` at the host root, from
+`agents/prompts/build-report.md`. Write it after the last commit and check it:
+
+```bash
+bash <crew_dir>/scripts/check-handoff.sh .crew/tasks/<task>/build-report.md
+```
+
+It must exit 0: `Verdict:`, `exit=<n>`, `Not run:` and the artifact path. The
+closing message then points at the file and adds what the file cannot say — a chat
+message is not a handoff, and a fresh Inspector session cannot read it. The report
+states what changed, why, the commands with exit statuses, what you assumed, and
+what you could not check.
 
 ## Gates you may not pass
 
@@ -65,6 +77,7 @@ stop and report the blocker with two options and a recommendation.
 ## Done when
 
 - The acceptance command exits 0 on the final state, and you quote it.
+- `build-report.md` exists and `check-handoff.sh` exits 0 on it.
 - The diff contains nothing the brief did not ask for.
 - The tree is clean; no stray files, no debug output, no commented-out code.
 

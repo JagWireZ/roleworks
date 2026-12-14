@@ -108,9 +108,10 @@ leave a rule labeled "enforced" after its check is removed.
 - **Docs change with the code** they describe. — *Documented*
 - **Handoffs carry artifacts**, never verbal summaries. — *Documented*
 - **Task artifacts have one home:**
-  `.crew/tasks/<task-id>/` at the host root holds `brief.md`, `test-report.md`,
-  `review.md`, `acceptance-report.md` and the `assembly.md` log. The templates in
-  `agents/prompts/` are read-only input: copy them, never edit them in place. —
+  `.crew/tasks/<task-id>/` at the host root holds `brief.md`, `build-report.md`,
+  `test-report.md`, `review.md`, `acceptance-report.md` and the `assembly.md`
+  log. The templates in `agents/prompts/` are read-only input: copy them, never
+  edit them in place. —
   *Documented. `.crew/` is scratch: it survives context loss on one machine, not
   a clone, and `git clean -xdf` deletes it. Durable decisions go to
   `docs/decisions/`.*
@@ -138,6 +139,12 @@ leave a rule labeled "enforced" after its check is removed.
 the human does not name the role; an agent does not self-promote. One session may
 act as Captain and then Builder for the same request. It may not act as Inspector
 for a change it wrote. — *Documented*
+- **The Captain opens and closes the review.** After the build the Captain hands
+the brief and the reports to Inspector; after the review the report comes back to
+the Captain, who records `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED` as the
+closing row of `assembly.md`. A task with no `review.md`, or with changes
+requested and no next pass, is open. — *Documented. `check-handoff.sh` checks a
+report's shape; the closing row is not observable.*
 - **Skills are named** in the final report when used. — *Advisory*
 - **Roles come from the config.** `roles=` in `roster.conf` names the staffed
   team. Sentinel sees every dependency, secret or configuration change when
