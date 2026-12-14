@@ -14,7 +14,9 @@ agent may touch. Prompts are written from a role's point of view
 | [`test-report.md`](./test-report.md) | Gauntlet / Builder | Template: verdict, commands with exit status, what was not run, artifact path |
 | [`review.md`](./review.md) | Inspector | Template: verdict, findings, commands with exit status, what was not run, artifact path |
 | [`acceptance-report.md`](./acceptance-report.md) | Scout | Template: Ready / Blocked / Incomplete mapped to PASS / FAIL / BLOCKED, environment, steps, artifact path |
+| [`assembly-log.md`](./assembly-log.md) | any | Template: one row per role — artifact, command, exit status, verdict — at `.crew/tasks/<task>/assembly.md` |
 
 Every report carries the four slots `scripts/check-handoff.sh` reads
 ([`docs/guardrails.md`](../../docs/guardrails.md) §6): `Verdict:`, `exit=<n>`,
-`Not run:`, and the artifact path under `.crew/tasks/<task>/`.
+`Not run:`, and the artifact path under `.crew/tasks/<task>/`. The assembly log
+is a record of who acted, not a report: the check does not read it.

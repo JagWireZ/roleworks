@@ -234,6 +234,15 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     '\[crew\] <role>' "$hired"
   expect_not_contains "crew trigger: no session asks which role you are" \
     'If no role is named, ask which one you are|the human names your role' "$hired"
+  expect_contains "crew banner: the role catalog repeats the line" \
+    '\[crew\] <role>' "$(cat "$root/agents/roles/README.md" 2>/dev/null)"
+  expect_contains "crew banner: the scaffold keeps the assembly log" \
+    'assembly\.md' "$hired"
+  if [ -f "$root/agents/prompts/assembly-log.md" ]; then
+    ok "crew banner: the assembly log template ships"
+  else
+    no "crew banner: the assembly log template ships"
+  fi
   if [ -x "$d/scripts/verify.sh" ]; then
     ok "hire: writes an executable host wrapper"
   else

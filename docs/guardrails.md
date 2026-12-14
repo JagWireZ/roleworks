@@ -109,10 +109,17 @@ leave a rule labeled "enforced" after its check is removed.
 - **Handoffs carry artifacts**, never verbal summaries. — *Documented*
 - **Task artifacts have one home:**
   `.crew/tasks/<task-id>/` at the host root holds `brief.md`, `test-report.md`,
-  `review.md` and `acceptance-report.md`. `agents/prompts/task-brief.md` is
-  read-only input: copy it, never edit it in place. — *Documented. `.crew/` is
-  scratch: it survives context loss on one machine, not a clone, and
-  `git clean -xdf` deletes it. Durable decisions go to `docs/decisions/`.*
+  `review.md`, `acceptance-report.md` and the `assembly.md` log. The templates in
+  `agents/prompts/` are read-only input: copy them, never edit them in place. —
+  *Documented. `.crew/` is scratch: it survives context loss on one machine, not
+  a clone, and `git clean -xdf` deletes it. Durable decisions go to
+  `docs/decisions/`.*
+- **The handoff banner names the actor:** one line per handoff,
+  `[crew] <role> — <what it does> → <artifact>`, with the same rows in
+  `.crew/tasks/<task>/assembly.md`. An exit status in either is copied from a
+  command that ran in that session, and neither replaces the report's `exit=`
+  line. — *Documented. `scripts/check-handoff.sh` reads the report's four slots;
+  it does not read the banner or the log, so this is not Enforced.*
 - **Handoff slots are fixed:** `Verdict:` (PASS, FAIL or BLOCKED), a command
   status (`exit=<n>`, `exit <n>` or `Exit status: <n>`), a `Not run:` or
   `Not checked:` line, and an artifact path (`.crew/tasks/<task>/<file>`). —

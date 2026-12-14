@@ -108,8 +108,10 @@ Each handoff carries an artifact: plan, diff, test report, or review notes. No
 verbal handoffs. Say who acted in one line: `[crew] <role> — <what it does> →
 <artifact>`, for example `[crew] Builder — src/auth (3 files) → build exit=0`.
 That line is narration, not evidence: an exit status in it must come from a
-command that ran. Skills are opt-in, not ambient: load the skill named for the
-task, and say which one you used in the final message.
+command that ran. The same rows go in the assembly log,
+`.crew/tasks/<task>/assembly.md` (`<crew>/agents/prompts/assembly-log.md`), one
+row per role. Skills are opt-in, not ambient: load the skill named for the task,
+and say which one you used in the final message.
 
 ## Guardrails (summary)
 

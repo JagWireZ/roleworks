@@ -60,6 +60,23 @@ Dispatcher prepares it. The human owner controls publishing and deployment.
 7. Human approves anything irreversible.
 8. Dispatcher prepares the release when one is needed.
 
+## Saying who acted
+
+Each handoff starts with one line in the chat:
+
+```
+[crew] <role> — <what it does> → <artifact>
+```
+
+for example `[crew] Builder — src/auth (3 files) → build exit=0`. One line per
+handoff, at the moment the role changes, so a reviewer can tell whether one agent
+did everything or four acted in turn.
+
+The line is narration, not evidence. An `exit=` in it must come from a command
+that ran in that session, and it never replaces the four slots
+`scripts/check-handoff.sh` reads from the report. The same rows are kept in
+`.crew/tasks/<task>/assembly.md` ([`agents/prompts/assembly-log.md`](../prompts/assembly-log.md)).
+
 ## Hiring bar
 
 A role is filled by an agent that can do the job without a second briefing, not
