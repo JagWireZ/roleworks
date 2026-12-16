@@ -7,6 +7,28 @@ committed, lost on a clone. The four shapes below are what
 
 Verdict: <PASS | FAIL | BLOCKED>
 
+Coverage boundary: <what this report does not prove; e.g. assertion sensitivity
+was not demonstrated unless a boundary/mutation test ran>
+
+## Session
+
+Session: <fresh | same-session | sub-agent | forwarded>
+
+<!-- A declaration, not proof of execution. If forwarded, name the handoff path:
+`.crew/tasks/<task>/handoffs/<NN>-<role>.md`. -->
+
+## Evidence
+
+| Check (what it establishes) | Status | Evidence | Coverage boundary |
+| --- | --- | --- | --- |
+| <Claim label, e.g. Acceptance tests> | <Passed | Failed | Skipped> | `<exact command>` — exit=<n> | <what this does not prove> |
+| <e.g. Boundary/mutation check> | <Passed | Failed | Skipped> | `<exact command>` — exit=<n> | <Assertion sensitivity demonstrated only for X> |
+
+Statuses are exactly `Passed`, `Failed` or `Skipped`. `Skipped` requires a reason
+and is never treated as passed. A missing-module failure is not evidence that
+assertions catch bad data; either name the boundary/mutation test that ran or say
+plainly that assertion sensitivity was not demonstrated.
+
 ## Commands run
 
 One line per command, with the exit status in the checked shape:
@@ -29,4 +51,6 @@ Artifact: `.crew/tasks/<task>/test-report.md`
 
 ## State
 
-<Commits landed, files half-done, and anything the next role inherits.>
+<Commits landed, files half-done, and anything the next role inherits. For a task
+open beyond the brief, run targeted `./scripts/verify.sh --only <check>` checks;
+full `verify.sh` is the closeout gate.>

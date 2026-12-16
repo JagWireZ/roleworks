@@ -34,7 +34,10 @@ leave a rule labeled "enforced" after its check is removed.
 - **Changes stay inside the task's declared paths.** The agent proposes the path
   set and the human approves it. — *Opt-in enforced:
   `SCOPE_PATHS="src/ tests/" ./scripts/verify.sh` fails and names every changed
-  file outside the list. Not labeled Enforced, because unset disables the check.*
+  file outside the list. Crew infrastructure is excluded: `.crew/`, the pinned
+  crew folder and the overlay folder are read from `check-crew.sh --print` (same
+  set as `check-task.sh`) and printed under `ignored:` when present; product
+  paths stay strict. Not labeled Enforced, because unset disables the check.*
 
 ### 2. Blast radius
 
@@ -77,6 +80,27 @@ leave a rule labeled "enforced" after its check is removed.
   it, say so and verify that behavior directly. — *Documented*
 - **Unverified is stated as unverified.** A UI change not looked at is reported
   as not viewed. — *Documented*
+- **Reports state what a check establishes.** Every report carries an evidence
+  table: `Check (what it establishes) | Status | Evidence | Coverage boundary`.
+  Statuses are exactly `Passed`, `Failed` or `Skipped`; `Skipped` requires a
+  reason and is never treated as passed. Keep the coverage limit beside the
+  verdict: HTTP asset serving is not rendered/flipped interaction, and a
+  missing-module failure is not evidence that assertions catch bad data. —
+  *Enforced for the evidence-table status vocabulary where a table with a
+  `Coverage boundary` header is present by `scripts/check-handoff.sh` and
+  `scripts/check-closeout.sh`; the honesty of prose stays Documented.*
+- **No aggregate omission.** If a command failed at any point — including the
+  first scope run — the report lists it with its exit, then the rerun with its
+  exit, the baseline checkout and any owner-approved allow-list change, and the
+  final commit. Never say "all commands passed" when one returned non-zero
+  earlier. — *Documented; the baseline/scope block is part of `build-report.md`
+  and `report.md`.*
+- **Inspector claim check.** `review.md` maps each claimed check in the
+  Builder/Gauntlet reports to evidence and supported/unsupported; a claim like
+  "interaction verified by preview smoke" when only HTTP asset serving ran is a
+  blocking finding. Session mode (`fresh | same-session | sub-agent | forwarded`
+  plus handoff path if forwarded) is recorded as a declaration, not proof of
+  execution. — *Documented.*
 
 ### 5. Verification
 
@@ -98,8 +122,8 @@ leave a rule labeled "enforced" after its check is removed.
   content: an edit to a tracked file is replaced on the next pin move, while
   `crew-local/` survives it. — *Advisory: nothing checks it*
 - **Verification stays proportional** to the change. — *Advisory*
-- **Pre-commit hook running `verify.sh`.** — *Enforced once installed (opt-in):
-  `./scripts/install-hooks.sh`. Bypassable with `git commit --no-verify`.*
+- **Pre-commit hook running `verify.sh`.** — *Enforced once installed (opt-in):*
+  `./scripts/install-hooks.sh`. Bypassable with `git commit --no-verify`.
 
 ### 6. Knowledge
 
@@ -109,12 +133,34 @@ leave a rule labeled "enforced" after its check is removed.
 - **Handoffs carry artifacts**, never verbal summaries. — *Documented*
 - **Task artifacts have one home:**
   `.crew/tasks/<task-id>/` at the host root holds `brief.md`, `build-report.md`,
-  `test-report.md`, `review.md`, `acceptance-report.md` and the `assembly.md`
-  log. The templates in `agents/prompts/` are read-only input: copy them, never
-  edit them in place. —
+  `test-report.md`, `review.md`, `acceptance-report.md`, `sentinel-report.md`,
+  the Captain's `report.md`, pending/cleared `handoffs/<NN>-<role>.md`, and the
+  `assembly.md` log. The templates in `agents/prompts/` are read-only input: copy
+  them, never edit them in place. The optional durable export of `report.md` is
+  `docs/reports/<task>.md`, host-owned and outside `.crew/`, written by
+  `scripts/export-report.sh <task>`. —
   *Documented. `.crew/` is scratch: it survives context loss on one machine, not
   a clone, and `git clean -xdf` deletes it. Durable decisions go to
   `docs/decisions/`.*
+- **The Captain writes the closeout report.** A task is not complete until
+  `.crew/tasks/<task>/report.md` exists and the closing row in `assembly.md`
+  records the outcome, written in the same step. The report is the task's entry
+  point: Outcome, Final commit, Delivered, Verified table, Open evidence, Baseline
+  and scope, Contributors (one line per role that acted, links to detailed
+  artifacts, explicit shared-file ownership such as Scribe's docs), and
+  `Pending handoffs: none` only after all are cleared. — *Enforced locally when
+  task scratch exists by `scripts/check-closeout.sh`, wired into `verify.sh` in
+  host mode as the `closeout` check: it fails an open task with activity beyond
+  the brief, a missing/incomplete report, a mismatched outcome/review, invalid
+  Verified rows, a pending handoff, or a missing/mismatched export when
+  `docs/reports/` exists. Not provable from a clone because `.crew/` is
+  git-ignored: with no task scratch the check exits `3` (skipped), named under
+  `NOT PROVEN:`.*
+- **Mid-task verification.** Full `./scripts/verify.sh` is the completion gate.
+  While a task is open beyond the brief its `closeout` check fails by design;
+  mid-task roles run targeted checks (`./scripts/verify.sh --only <check>`) and
+  reserve full verify for closeout. — *Documented; by design of the `closeout`
+  check.*
 - **The handoff banner names the actor:** one line per handoff,
   `[crew] <role> — <what it does> → <artifact>`, with the same rows in
   `.crew/tasks/<task>/assembly.md`. An exit status in either is copied from a
@@ -123,10 +169,9 @@ leave a rule labeled "enforced" after its check is removed.
   it does not read the banner or the log, so this is not Enforced.*
 - **Handoff slots are fixed:** `Verdict:` (PASS, FAIL or BLOCKED), a command
   status (`exit=<n>`, `exit <n>` or `Exit status: <n>`), a `Not run:` or
-  `Not checked:` line, and an artifact path (`.crew/tasks/<task>/<file>`). —
-  *Enforced for the report shape by `scripts/check-handoff.sh <report>`, which
-  names every missing slot. Whether a report was written at all stays
-  Documented.*
+  `Not checked:` line, and an artifact path (`.crew/tasks/<task>/<file>`). — *Enforced
+  for the report shape by `scripts/check-handoff.sh <report>`, which names every
+  missing slot. Whether a report was written at all stays Documented.*
 - **A blocked agent stops and reports.** One message naming the blocker, two
   options and a recommendation, then it waits. No fourth run at a failing
   approach, and no widening scope to get unblocked.
@@ -142,24 +187,46 @@ leave a rule labeled "enforced" after its check is removed.
   actually routed it, are not observable; that part stays Documented.*
 - **Inspector is not the author.** — *Documented. No command proves who wrote a
   change; the human gate is the enforcement.*
+- **Sentinel and Scout get fresh sessions.** Sentinel may never approve a change
+  it authored (dependency/secret/config review stays independent); Scout's
+  contract is a first-time user in a clean environment, not the author's session.
+  Inspector, Sentinel and Scout require a fresh session; Captain/Builder/Gauntlet
+  may continue in one session; Scribe may share with Builder with explicit file
+  ownership; Dispatcher is fresh enough for the release check and keeps the human
+  gate. — *Documented. Freshness is a protocol requirement no command can prove;
+  reports record a `Session:` declaration, not proof of execution.*
+- **Handoff fallback when sub-agents are unavailable.** If the harness cannot
+  start a fresh session for Inspector, Sentinel or Scout, the current session
+  writes one pending handoff per role at
+  `.crew/tasks/<task>/handoffs/<NN>-<role>.md` from
+  `agents/prompts/session-handoff.md`, updates the report/assembly first, stops
+  that branch, and prints `[crew] INCOMPLETE — N handoff(s) pending. Forward
+  <path> to a fresh session; task is not complete until handoffs are cleared and
+  Captain closeout is recorded.` The cleared file records `Status: cleared`, the
+  artifact path, `exit=<n>` and the checker result; clearing records the
+  hand-off, not the identity of the executing session. — *Enforced for pending
+  handoffs by `scripts/check-closeout.sh` (any `Status: pending` fails); whether
+  the user actually forwarded it and a fresh session ran stays Documented.*
 - **The Captain assigns the roles.** A request enters through the Captain, and
-the human does not name the role; an agent does not self-promote. One session may
-act as Captain and then Builder for the same request. It may not act as Inspector
-for a change it wrote. — *Documented*
+  the human does not name the role; an agent does not self-promote. One session may
+  act as Captain and then Builder for the same request. It may not act as Inspector
+  for a change it wrote. — *Documented*
 - **The Captain opens and closes the review.** After the build the Captain hands
-the brief and the reports to Inspector; after the review the report comes back to
-the Captain, who records `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED` as the
-closing row of `assembly.md`. A task with no `review.md`, or with changes
-requested and no next pass, is open. — *Documented. `check-handoff.sh` checks a
-report's shape; the closing row is not observable.*
+  the brief and the reports to Inspector; after the review the report comes back to
+  the Captain, who writes `report.md` and records `ACCEPTED`, `CHANGES REQUESTED`
+  or `BLOCKED` as the closing row of `assembly.md` in the same step. A task with
+  no `review.md`, or with changes requested and no next pass, is open. —
+  *Enforced locally when scratch exists by `scripts/check-closeout.sh` (closing
+  row + report + review agreement); not provable from a clone.*
 - **Skills are named** in the final report when used. — *Advisory*
 - **Roles come from the config.** `roles=` in `roster.conf` names the staffed
   team, and `skills.conf` toggles which available skills they may use; a skill
-  is available only to roles its `owner:` header names or `any`. Sentinel sees
-  every dependency, secret or configuration change when enabled; Scribe, Scout
-  and Dispatcher are invoked per task. — *Documented. Skill files and headers are
-  checked by `scripts/check-crew.sh`; whether the Captain assigns only matching
-  skills is not observable.*
+  is available only to roles its `owner:` header names or `any`. The brief's
+  Assigned roles and Skills tables list only roles assigned to the task; Scout is
+  assigned by default for user-facing/UI/workflow/setup changes when enabled, and
+  Sentinel for dependency/secret/config/permission/trust-boundary changes. —
+  *Documented. Skill files and headers are checked by `scripts/check-crew.sh`;
+  whether the Captain assigns only matching roles/skills is not observable.*
 - **The role floor holds:** an Inspector whenever a Builder is enabled. —
   *Enforced by `scripts/check-crew.sh`: `builder` with no `inspector` fails the
   `crew` check.*
@@ -221,11 +288,17 @@ Accepted gaps, each naming who closes it:
 - Cost and rate limits (§8) are harness settings, not repository checks.
 - Diff scope is opt-in by design: with `SCOPE_PATHS` unset, no paths are checked.
   The base defaults to the merge base with `origin/master`, and a clean tree at
-  the base fails loudly instead of passing vacuously.
+  the base fails loudly instead of passing vacuously. Crew infrastructure is
+  excluded and printed under `ignored:`.
 - The task gate sees the working tree, not history or chat: a committed change
   with no brief passes, a clean CI checkout has nothing to attribute, and a brief
   written after the edit still counts. `check-task.sh` closes the common bypass,
   not every one.
+- Closeout is enforced locally when task scratch exists: `.crew/` is git-ignored,
+  so a clone or CI checkout with no `.crew/tasks` reports `closeout` as skipped
+  (exit `3`), never passed. Session freshness (Inspector, Sentinel, Scout) and
+  who actually executed a forwarded handoff are protocol requirements no command
+  can prove; the `Session:` line is a declaration.
 
 ## Changing a guardrail
 

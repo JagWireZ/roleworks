@@ -94,6 +94,8 @@ add `.github/`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `buildspec.yml` or a
 | Check crew config | `./scripts/check-crew.sh` |
 | Check a handoff report | `./scripts/check-handoff.sh <file>` |
 | Check task attribution | `./scripts/check-task.sh` |
+| Check closeout | `./scripts/check-closeout.sh [task]` |
+| Export a closeout report | `./scripts/export-report.sh <task>` |
 | Self-test | `./scripts/selftest.sh` |
 | Install git hook | `./scripts/install-hooks.sh` |
 | Hire into a host (dry run) | `PROJECT_ROOT=<host> ./scripts/hire.sh --dry-run` |
@@ -124,12 +126,36 @@ workflow. The human owner controls publishing.
 - The **Captain** owns scope: it says what is in and out of the task.
 - The **Inspector** must not be the agent that wrote the change.
 - Each handoff carries an artifact: plan, build report, test report or review
-  notes.
+  notes. Sentinel writes `sentinel-report.md`; Scout writes
+  `acceptance-report.md`; the Captain closes with `report.md`.
 - The **Captain** opens the review after the build and closes the task after
-  Inspector: the review report goes back to the Captain, who records `ACCEPTED`,
-  `CHANGES REQUESTED` or `BLOCKED` in the task's assembly log.
-- Skills are opt-in: the Captain names them in the brief's **Skills** section;
-  load the ones named for your role and say which you used.
+  Inspector: in one step it writes `.crew/tasks/<task>/report.md` and records
+  `ACCEPTED`, `CHANGES REQUESTED` or `BLOCKED` as the closing row of
+  `.crew/tasks/<task>/assembly.md`, then runs `scripts/check-closeout.sh`. A
+  clean committed worktree without that report is still an open task.
+- **Sessions:** Captain, Builder and Gauntlet may share one session. Inspector,
+  Sentinel and Scout require a fresh session and are never the author; Scout
+  also starts from a clean environment. Scribe may share with Builder with
+  explicit file ownership. Freshness is a protocol requirement that no command
+  can prove.
+- **Handoff fallback:** if the harness cannot start a fresh session for
+  Inspector, Sentinel or Scout, write one pending handoff per role under
+  `.crew/tasks/<task>/handoffs/<NN>-<role>.md` from
+  `agents/prompts/session-handoff.md`, mark the task incomplete, and print the
+  `[crew] INCOMPLETE — N handoff(s) pending...` banner. The user forwards the
+  file's prompt to a fresh session; it clears the handoff only after producing
+  its artifact and passing `check-handoff.sh`. A pending handoff fails closeout.
+- Reports use the evidence table (`Check | Status | Evidence | Coverage
+  boundary`) with statuses exactly `Passed`, `Failed` or `Skipped`, state what a
+  check establishes and its coverage limit beside the verdict, and never omit a
+  failed first run.
+- Skills are opt-in: the Captain names them in the brief's **Assigned roles**
+  and **Skills** sections for assigned roles only; load the ones named for your
+  role and say which you used.
+- **Mid-task checks:** full `./scripts/verify.sh` is the completion gate. While a
+  task is open beyond the brief, its `closeout` check fails by design; run
+  targeted checks (`./scripts/verify.sh --only test`, etc.) and reserve full
+  verify for closeout.
 
 ## Guardrails (summary)
 
@@ -148,8 +174,8 @@ Full model and enforcement levels: `docs/guardrails.md`.
 - **Respect the tool-use and cost limits** in `docs/guardrails.md` §8: which
   commands are pre-approved, and the attempt and turn caps. Stop and escalate
   rather than exceed them.
-- **Human gate before irreversible external effects** — deploys, pushes to
-  shared branches, publishing, migrations against real data, spend.
+- **Human gate before irreversible external effects** — deploys, pushes to shared
+  branches, publishing, migrations against real data, spend.
 
 ## Conventions
 
@@ -174,3 +200,10 @@ An agent may call a task done only when all of the following hold:
 5. `docs/` and this file are updated if the layout, commands, roles or invariants
    changed.
 6. The final message states what was checked, what was not, and any assumption made.
+7. The task is recorded under `.crew/tasks/<task>/`: `brief.md`,
+   `build-report.md` (`test-report.md` when Gauntlet ran, `sentinel-report.md` /
+   `acceptance-report.md` when staffed), `review.md` by an author other than the
+   Builder, `report.md`, and the Captain closing row in `assembly.md` written in
+   the same step. Every handoff is cleared and `scripts/check-closeout.sh` exits
+   0 (or is skipped only when no task scratch exists). A change with no review or
+   no closeout report is open, not done.

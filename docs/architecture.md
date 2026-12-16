@@ -41,6 +41,7 @@ my-project/
 ├── scripts/
 │   └── verify.sh        # thin wrapper: set PROJECT_ROOT, exec the crew's verify
 ├── crew-local/          # optional overlay: project-specific roles and skills
+├── docs/reports/        # optional durable export of closeout reports
 └── roleworks/           # the pinned crew (vendor content)
 ```
 
@@ -52,14 +53,24 @@ my-project/
 - `scripts/verify.d/*.sh` is the host's extension point: name-ordered checks with
   the same exit contract as the crew's.
 - `.crew/tasks/<task>/` at the host root holds task scratch: git-ignored by the
-  block `hire.sh` writes, lost on a clone, and outside the vendor folder.
-  Durable decisions go in the host's `docs/decisions/`.
+  block `hire.sh` writes, lost on a clone, and outside the vendor folder. It
+  holds briefs, reports, the Captain closeout `report.md`, `handoffs/` and the
+  assembly log; `docs/reports/<task>.md` is the optional host-owned durable
+  export. Durable decisions go in the host's `docs/decisions/`.
+- `verify.sh` in host mode also runs the `closeout` check: an open task with
+  activity beyond the brief needs the Captain closing row and `report.md`, no
+  pending handoff, and a matching export when `docs/reports/` exists. With no
+  `.crew/tasks` scratch it reports skipped, never passed.
+- Inspector, Sentinel and Scout run in fresh sessions; when the harness cannot
+  start one, the current session writes a forwardable pending handoff that blocks
+  closeout until cleared ([0015](./decisions/0015-role-sessions-and-handoff-fallback.md)).
 - Ownership of every path is the table in [`hiring.md`](./hiring.md#what-you-own).
 
 ## Invariants
 
 - `./scripts/verify.sh` exits 0 on a fresh crew clone with no setup.
-- The Inspector is never the author of the change under review.
+- The Inspector is never the author of the change under review; Sentinel and Scout are fresh-session roles too.
+- A task is not complete until `report.md` and the Captain closing row exist and agree with `review.md` ([0014](./decisions/0014-required-closeout-report.md)).
 - No rule is listed with a level stronger than its enforcement.
 - Relative links, the ADR index and the role and skill catalogs are checked by
   `scripts/check-docs.sh`.

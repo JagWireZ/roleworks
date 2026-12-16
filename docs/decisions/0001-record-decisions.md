@@ -21,6 +21,8 @@ Index:
 | 0011 | The review loop closes through Captain  | accepted |
 | 0012 | Every prompt is a task, and the gate is mechanical | accepted |
 | 0013 | Skills are enabled with explicit toggles in skills.conf | accepted |
+| 0014 | A task is not complete without a Captain closeout report | accepted |
+| 0015 | Fresh-session roles and the handoff fallback | accepted |
 
 ## Template
 

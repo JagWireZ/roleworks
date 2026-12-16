@@ -13,7 +13,9 @@ hires a pinned crew).
   skills library loaded on demand ([`agents/skills/`](../agents/skills/)).
 - One command every agent runs before saying "done", plus the checks behind it —
   including a `task` check that fails a host whose tracked files differ from
-  `HEAD` with no open brief ([`guardrails.md`](./guardrails.md) §7).
+  `HEAD` with no open brief, and a `closeout` check that fails an open task
+  whose Captain closing row, `report.md`, handoffs or export are missing
+  ([`guardrails.md`](./guardrails.md) §6–7).
 - An installer that writes the host-owned files once.
 
 No product code, stack, datastore or pipeline. Those are yours.
@@ -117,7 +119,8 @@ The canonical ownership table. Other pages summarize and link here.
 | `scripts/verify.d/` | you | Optional checks, one `*.sh` per check, name-ordered. Exit `3` when a tool is absent, never `0`. |
 | `roleworks/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
 | `crew-local/` | you | Optional overlay at crew-relative paths. A name in both resolves to the overlay. |
-| `.crew/` | you | Task scratch at the root, git-ignored by the block `hire.sh` writes and never committed. Durable decisions go in `docs/decisions/`. |
+| `.crew/` | you | Task scratch at the root, git-ignored by the block `hire.sh` writes and never committed: briefs, reports, closeout `report.md`, handoffs and the assembly log. Durable decisions go in `docs/decisions/`. |
+| `docs/reports/` | you | Optional durable host-owned export of a task's closeout report at `docs/reports/<task>.md`, written by `scripts/export-report.sh <task>` and safe to commit. `.crew/tasks/<task>/report.md` remains the working copy; when `docs/reports/` exists, `check-closeout.sh` requires the export to match it. |
 | `docs/` | you | Project facts, decisions and architecture belong here. |
 
 Prefer the overlay to editing the crew folder, including to "fix" a role or skill

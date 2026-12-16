@@ -57,6 +57,49 @@ grep -qiE '^[[:space:]]*(Not run|Not checked):' "$file" ||
 grep -qE '\.crew/tasks/[^/[:space:]]+/[^/[:space:]]+' "$file" ||
   missing_slot 'an artifact path: .crew/tasks/<task>/<file>'
 
+# Evidence table vocabulary: where a report carries a table with a
+# `Coverage boundary` header, every row's Status must be exactly Passed, Failed
+# or Skipped, and a Skipped row must give a reason in Evidence. Other tables are
+# untouched.
+invalid=0
+trim() {
+  local v="$1"
+  v="${v#"${v%%[![:space:]]*}"}"
+  v="${v%"${v##*[![:space:]]}"}"
+  printf '%s' "$v"
+}
+in_evidence=0
+while IFS= read -r line || [ -n "$line" ]; do
+  case "$line" in
+    \|*)
+      if [ "$in_evidence" -eq 0 ] && printf '%s' "$line" | grep -q 'Coverage boundary'; then
+        in_evidence=1
+        continue
+      fi
+      [ "$in_evidence" -eq 1 ] || continue
+      case "$line" in *---*) continue ;; esac
+      IFS='|' read -r -a cells <<< "$line"
+      status="$(trim "${cells[2]:-}")"
+      evidence="$(trim "${cells[3]:-}")"
+      case "$status" in
+        Passed | Failed | Skipped) ;;
+        *)
+          invalid=$((invalid + 1))
+          printf '  invalid evidence status: %s (use Passed, Failed or Skipped)\n' "$status"
+          ;;
+      esac
+      if [ "$status" = "Skipped" ] && { [ -z "$evidence" ] || [ "$evidence" = "-" ]; }; then
+        invalid=$((invalid + 1))
+        printf '  skipped evidence row has no reason in Evidence\n'
+      fi
+      ;;
+    *) in_evidence=0 ;;
+  esac
+done <"$file"
+if [ "$invalid" -ne 0 ]; then
+  missing=$((missing + 1))
+fi
+
 if [ "$missing" -ne 0 ]; then
   printf 'handoff: %s is missing %d slot(s).\n' "$file" "$missing"
   exit 1

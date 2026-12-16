@@ -16,10 +16,29 @@ Map Scout's result onto the checked verdict:
 | Blocked | `FAIL` |
 | Incomplete | `BLOCKED` |
 
+## Session
+
+Session: <fresh | same-session | sub-agent | forwarded>
+
+<!-- Scout is a fresh-session role in a clean environment and not the author.
+Session mode is a declaration, not proof; if forwarded, name the handoff path. -->
+
 ## Version and environment
 
 - Tested: `<version>`, `<environment>`.
 - Not tested: <the environment or platform you did not try, or "nothing">.
+
+## Evidence
+
+| Check (what it establishes) | Status | Evidence | Coverage boundary |
+| --- | --- | --- | --- |
+| <e.g. Setup journey> | <Passed | Failed | Skipped> | `<exact command>` — exit=<n> | <one environment only> |
+| <e.g. Browser interaction> | <Skipped> | <browser tooling unavailable> | <rendered/flipped behavior unverified> |
+
+Statuses are exactly `Passed`, `Failed` or `Skipped`. `Skipped` requires a reason
+and is never treated as passed. If browser tooling is unavailable, record
+`Skipped` / a limitation and `Verdict: BLOCKED` (Incomplete) rather than silently
+passing; the limitation goes into the Captain's main report.
 
 ## Steps attempted
 
@@ -47,3 +66,10 @@ Not run: <the journey or check you did not attempt and why, or "nothing">
 ## Artifact
 
 Artifact: `.crew/tasks/<task>/acceptance-report.md`
+
+## State
+
+<What passed, what is blocked, and anything the Captain closeout must carry
+under Open evidence. For a task open beyond the brief, run targeted
+`./scripts/verify.sh --only <check>` checks; full `verify.sh` is the closeout
+gate.>

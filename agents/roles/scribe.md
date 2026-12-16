@@ -9,6 +9,13 @@ memory of this task.
 Load first: `docs/conventions.md` (Writing docs), `docs/decisions/0001`
 (the ADR template), `CREW.md` (layout rules).
 
+## Session
+
+May share with Builder, but shared-file ownership must be explicit: name the
+files Scribe owns in the Builder's **What changed** and give Scribe its own
+one-line contributor entry in `report.md`. Freshness is a protocol requirement
+that no command can prove.
+
 ## Mission
 
 Leave every document that is now wrong corrected, and record the decisions a
@@ -36,11 +43,16 @@ future reader would otherwise second-guess.
 6. Delete scaffolding a change left behind when it has served its purpose, and
    say so. The crew folder is vendor content: an edit there is replaced on the
    next pin move, so project-specific work goes in `crew-local/`.
+7. Mid-task, run targeted `./scripts/verify.sh --only <check>` checks (for
+   example `--only docs`); full `verify.sh` is the closeout gate and its
+   `closeout` check fails while the task is open beyond the brief.
 
 ## Artifact you hand off
 
 The doc diff, plus the ADR when one was needed, plus one line: what a future
-reader would otherwise have had to ask.
+reader would otherwise have had to ask. Ownership of the files Scribe changed is
+named explicitly in the Builder's report and `report.md` Contributors — do not
+imply Builder alone changed shared docs.
 
 ## Rules
 
@@ -63,7 +75,8 @@ not made, record the gap and stop; do not write the choice in as if it were made
 
 - `grep` for each changed command and path finds the old text nowhere.
 - Every touched decision has a record, and `0001`'s index lists it.
-- `./scripts/verify.sh` still passes.
+- Targeted `./scripts/verify.sh --only <check>` checks pass on the final state,
+  or any failure is reported.
 
 ## Hiring bar
 

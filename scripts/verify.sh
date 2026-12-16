@@ -268,6 +268,13 @@ if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-task.sh" ]; then
   run_check "task" bash "$SCRIPT_DIR/check-task.sh"
 fi
 
+# Closeout (host mode): a task with activity beyond the brief needs the Captain's
+# closing row and report.md, no pending handoffs, and a matching export when
+# docs/reports/ exists. No task scratch at all is a skip (exit 3), never a pass.
+if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-closeout.sh" ]; then
+  run_check "closeout" bash "$SCRIPT_DIR/check-closeout.sh"
+fi
+
 # Documentation invariants: links, ADR index, catalogs, layout, stale refs.
 # CREW_MODE (exported above) tells the checker whether to scan this crew or the
 # host that keeps it in a subfolder.

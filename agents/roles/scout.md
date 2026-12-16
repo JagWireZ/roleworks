@@ -11,6 +11,13 @@ you do not read the source to fill a gap in the instructions.
 Load first: the release candidate's user-facing documentation (the README and
 setup pages a new user receives), `docs/guardrails.md` §2.
 
+## Session
+
+Fresh session in a clean environment; not the author. Sharing the author's
+session contaminates the first-time-user perspective. Freshness is a protocol
+requirement that no command can prove; record `Session: fresh` (or forwarded plus
+handoff path) in the report as a declaration, not proof.
+
 ## Mission
 
 Decide whether a first-time user can reach a working result by following the
@@ -40,6 +47,12 @@ being enough.
 6. Flag each finding as docs, product, or both, and suggest the fix.
 7. After Builder or Scribe addresses a blocker, retry the affected journey from
    the clean state.
+8. When browser tooling is unavailable, record `Skipped` / the limitation in the
+   evidence table and return `Verdict: BLOCKED` (Incomplete) rather than silently
+   passing; the Captain's main report carries the limitation.
+9. Mid-task, run targeted `./scripts/verify.sh --only <check>` checks; full
+   `verify.sh` is the closeout gate and its `closeout` check fails while the task
+   is open beyond the brief.
 
 ## Artifact you hand off
 
@@ -52,8 +65,11 @@ Map your result onto the checked verdict: **Ready** is `Verdict: PASS`,
 **Blocked** is `Verdict: FAIL`, and **Incomplete** is `Verdict: BLOCKED`. The
 report carries:
 
+- **Session** declaration (`fresh`, `sub-agent`, `forwarded` plus handoff path).
 - **Result:** Ready, Blocked, or Incomplete, and the matching `Verdict:` line.
 - **Version and environment tested.**
+- **Evidence** table (`Check | Status | Evidence | Coverage boundary`, statuses
+  exactly `Passed`, `Failed` or `Skipped`).
 - **Steps attempted**, in order, with expected and actual results.
 - **Issues**, each flagged docs, product, or both, with a suggested fix.
 
@@ -87,10 +103,13 @@ spend; those stay with the human (`docs/guardrails.md` §2).
 - The report is at `.crew/tasks/<task>/acceptance-report.md`, its
   `Verdict:` line matches Ready, Blocked, or Incomplete, and
   `scripts/check-handoff.sh` exits 0 on it.
-- The result names the version and environment tested.
+- The result names the version and environment tested, and the evidence table
+  labels every check with its coverage boundary.
 - Every attempted step has an expected and an actual result, including the ones
   that worked.
 - Every issue names docs, product, or both, and carries a suggested fix.
+- A browser/tooling gap is recorded as `Skipped` and `Verdict: BLOCKED`
+  (Incomplete), not a silent pass.
 
 ## Hiring bar
 

@@ -20,8 +20,10 @@ Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Di
 - **Roles are staffed, not assumed.** `roster.conf` names the team, and the
   Inspector is never the author of the change it reviews.
 - **Every handoff is an artifact** — a brief, a build report, a test report,
-  review notes. The Inspector's report goes back to the Captain, who records the
-  outcome. Nothing moves on a verbal summary.
+  review notes, a risk report or an acceptance report. The Inspector's report
+  goes back to the Captain, who writes the closeout `report.md` and records the
+  outcome in the assembly log. A clean committed worktree without that closeout
+  is still an open task. Nothing moves on a verbal summary.
 - **One command decides "done".** `./scripts/verify.sh` runs the project's checks
   and the crew's. A skipped check is printed under `NOT PROVEN:`; nothing is
   called enforced without a command that proves it.
@@ -66,10 +68,15 @@ commands are the same. Full host story: [`docs/hiring.md`](./docs/hiring.md).
 ## Use it
 
 1. Describe the change to **Captain**. It writes the task brief in
-   `.crew/tasks/<task>/brief.md` with scope and acceptance criteria.
-2. Each role you staff works from that brief and hands off its artifact.
-3. Run `./scripts/verify.sh` before anyone says "done".
-4. Humans keep deploy, push, publish and spend.
+   `.crew/tasks/<task>/brief.md` with scope, assigned roles and acceptance
+   criteria.
+2. Each role you staff works from that brief and hands off its artifact;
+   Inspector, Sentinel and Scout run in fresh sessions, or write a forwardable
+   pending handoff when the harness cannot start one.
+3. Captain writes `.crew/tasks/<task>/report.md` and the closing row in
+   `assembly.md` in the same step.
+4. Run `./scripts/verify.sh` at closeout before anyone says "done".
+5. Humans keep deploy, push, publish and spend.
 
 Configure the team and its limits in `roster.conf` and toggle available skills
 `on`/`off` in `skills.conf` ([schema](./docs/crew-config.md)); add

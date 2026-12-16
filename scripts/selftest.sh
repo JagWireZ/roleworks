@@ -145,6 +145,46 @@ out="$(cd "$d" && SCOPE_PATHS="src/" bash scripts/check-scope.sh src/ 2>&1)"
 rc=$?
 expect_exit "scope: a non-ASCII path inside src/ is allowed" 0 "$rc" "$out"
 
+# Crew infrastructure is outside scope, resolved through check-crew.sh --print,
+# and printed under ignored: rather than dropped silently.
+d="$work/scope-crew"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/" 2>/dev/null || true
+mkdir -p "$d/src" "$d/roleworks" "$d/crew-local" "$d/.crew/tasks/t"
+printf 'a\n' >"$d/src/a.txt"
+git -C "$d" add -A && git -C "$d" commit -qm base
+printf 'b\n' >"$d/src/b.txt"
+printf 'x\n' >"$d/roleworks/notes.txt"
+printf 'y\n' >"$d/crew-local/notes.txt"
+printf 'brief\n' >"$d/.crew/tasks/t/brief.md"
+out="$(cd "$d" && bash scripts/check-scope.sh src/ 2>&1)"
+rc=$?
+expect_exit "scope: untracked crew folder, overlay and scratch do not fail scope" 0 "$rc" "$out"
+expect_contains "scope: excluded infrastructure is named" 'ignored:.*' "$out"
+expect_contains "scope: the ignored note names the crew path" 'roleworks/notes\.txt' "$out"
+printf 'm\n' >"$d/outside.txt"
+out="$(cd "$d" && bash scripts/check-scope.sh src/ 2>&1)"
+rc=$?
+expect_exit "scope: an unrelated product file still fails with crew paths present" 1 "$rc" "$out"
+expect_contains "scope: the product failure names the file" 'outside\.txt' "$out"
+
+# A custom crew_dir/overlay_dir is read from the config, not hard-coded.
+d="$work/scope-custom"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/"
+printf 'crew_dir=mycrew\noverlay_dir=myoverlay\n' >"$d/roster.conf"
+printf 'handoff=on\n' >"$d/skills.conf"
+mkdir -p "$d/src" "$d/mycrew" "$d/myoverlay"
+printf 'a\n' >"$d/src/a.txt"
+git -C "$d" add -A && git -C "$d" commit -qm base
+printf 'b\n' >"$d/src/b.txt"
+printf 'x\n' >"$d/mycrew/notes.txt"
+printf 'y\n' >"$d/myoverlay/notes.txt"
+out="$(cd "$d" && bash scripts/check-scope.sh src/ 2>&1)"
+rc=$?
+expect_exit "scope: a configured crew folder and overlay are excluded" 0 "$rc" "$out"
+expect_contains "scope: the configured ignored path is named" 'mycrew/notes\.txt' "$out"
+
 # License expressions -------------------------------------------------------
 if command -v node >/dev/null 2>&1; then
   license_case and-copyleft-first "MIT AND GPL-3.0" 1
@@ -272,6 +312,40 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     'test-report\.md' "$(cat "$root/agents/roles/gauntlet.md" 2>/dev/null)"
   expect_contains "crew loop: the Captain closes the task" \
     'assembly\.md' "$(cat "$root/agents/roles/captain.md" 2>/dev/null)"
+  # Closeout, fresh sessions and the handoff fallback in the hired contract.
+  expect_contains "hire: the contract requires the Captain closeout report" \
+    'report\.md' "$hired"
+  expect_contains "hire: the contract names the closeout check" \
+    'check-closeout\.sh' "$hired"
+  expect_contains "hire: the contract states the closeout check can skip" \
+    'NOT PROVEN' "$hired"
+  expect_contains "hire: the contract marks Inspector/Sentinel/Scout fresh" \
+    'fresh session' "$hired"
+  expect_contains "hire: the contract names handoff fallback files" \
+    'handoffs/<NN>-<role>\.md' "$hired"
+  expect_contains "hire: the contract prints the incomplete banner" \
+    '\[crew\] INCOMPLETE' "$hired"
+  expect_contains "hire: the contract requires Pending handoffs: none" \
+    'Pending handoffs: none' "$hired"
+  expect_contains "hire: the contract names the closeout export path" \
+    'docs/reports/' "$hired"
+  expect_contains "hire: the contract documents mid-task targeted checks" \
+    'verify\.sh --only test' "$hired"
+  expect_not_contains "hire: no old all-enabled-roles Skills wording" \
+    'every enabled role|all enabled roles' \
+    "$(cat "$hired" "$root/agents/prompts/task-brief.md" "$root/agents/roles/captain.md" 2>/dev/null)"
+  expect_contains "hire: the brief lists only assigned roles in Skills" \
+    'only roles assigned to this task' "$(cat "$root/agents/roles/captain.md" 2>/dev/null)"
+  expect_contains "hire: the brief assigns Scout by default for user-facing changes" \
+    'Scout by default' "$(cat "$root/agents/prompts/task-brief.md" 2>/dev/null)"
+  expect_contains "hire: the sentinel report template ships" \
+    'Risk table' "$(cat "$root/agents/prompts/sentinel-report.md" 2>/dev/null)"
+  if [ -f "$root/agents/prompts/captain-report.md" ] &&
+    [ -f "$root/agents/prompts/session-handoff.md" ]; then
+    ok "hire: the closeout report and session handoff templates ship"
+  else
+    no "hire: the closeout report and session handoff templates ship"
+  fi
   if [ -x "$d/scripts/verify.sh" ]; then
     ok "hire: writes an executable host wrapper"
   else
@@ -410,6 +484,34 @@ if [ -f "$root/scripts/check-docs.sh" ]; then
   out="$(PROJECT_ROOT="$root" bash "$root/scripts/check-docs.sh" 2>&1)"
   rc=$?
   expect_exit "documentation invariants hold" 0 "$rc" "$out"
+  if [ -f "$root/agents/prompts/README.md" ]; then
+    prompts_catalog="$(cat "$root/agents/prompts/README.md" 2>/dev/null)"
+    expect_contains "docs: prompts catalog lists the captain report" \
+      'captain-report\.md' "$prompts_catalog"
+    expect_contains "docs: prompts catalog lists the sentinel report" \
+      'sentinel-report\.md' "$prompts_catalog"
+    expect_contains "docs: prompts catalog lists the session handoff" \
+      'session-handoff\.md' "$prompts_catalog"
+  else
+    no "docs: prompts catalog exists"
+  fi
+  if [ -f "$root/docs/decisions/0001-record-decisions.md" ]; then
+    adr_index="$(cat "$root/docs/decisions/0001-record-decisions.md" 2>/dev/null)"
+    expect_contains "docs: the ADR index lists 0014" '\| 0014 \|' "$adr_index"
+    expect_contains "docs: the ADR index lists 0015" '\| 0015 \|' "$adr_index"
+  else
+    no "docs: ADR index exists"
+  fi
+  if [ -f "$root/docs/context-budget.md" ]; then
+    budget_doc="$(cat "$root/docs/context-budget.md" 2>/dev/null)"
+    expect_contains "docs: context budget records the measured scaffold count" \
+      'AGENTS\.md` \(227\)' "$budget_doc"
+    expect_contains "docs: context budget records the raised ceiling" '920' "$budget_doc"
+    expect_contains "docs: context budget records the raised scaffold ceiling" \
+      '240 lines' "$budget_doc"
+  else
+    no "docs: context budget exists"
+  fi
 else
   skipped "documentation invariants (scripts/check-docs.sh absent)"
 fi
@@ -923,6 +1025,55 @@ REPORT
   out="$(bash "$root/scripts/check-handoff.sh" 2>&1)"
   rc=$?
   expect_exit "handoff: no argument is a usage error" 2 "$rc" "$out"
+
+  # Sentinel report: four slots, risk table and evidence rows.
+  cat >"$d/sentinel-good.md" <<'REPORT'
+# Sentinel report
+
+Verdict: PASS
+
+Session: fresh
+
+## Risk table
+
+| Item | Severity | Mitigation | Blocker |
+| --- | --- | --- | --- |
+| none | low | keep monitoring | no |
+
+## Evidence
+
+| Check (what it establishes) | Status | Evidence | Coverage boundary |
+| --- | --- | --- | --- |
+| Dependency licenses | Passed | `check-licenses.sh` — exit=0 | installed tree only |
+| Secret scan | Skipped | gitleaks unavailable | history and working tree unscanned |
+
+## Commands run
+
+- `bash roleworks/scripts/check-handoff.sh .crew/tasks/t/sentinel-report.md` — exit=0
+
+Not run: gitleaks (unavailable)
+
+Artifact: `.crew/tasks/t/sentinel-report.md`
+REPORT
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/sentinel-good.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: a Sentinel report with risk table and evidence passes" 0 "$rc" "$out"
+
+  grep -v 'Not run:' "$d/sentinel-good.md" >"$d/sentinel-no-slot.md"
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/sentinel-no-slot.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: a Sentinel report missing a slot fails" 1 "$rc" "$out"
+
+  sed 's/| Skipped |/| OK |/' "$d/sentinel-good.md" >"$d/sentinel-bad-status.md"
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/sentinel-bad-status.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: an invalid evidence status fails" 1 "$rc" "$out"
+  expect_contains "handoff: the invalid status is named" 'invalid evidence status' "$out"
+
+  sed 's/| Skipped | gitleaks unavailable |/| Skipped | - |/' "$d/sentinel-good.md" >"$d/sentinel-no-reason.md"
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/sentinel-no-reason.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: a skipped row with no reason fails" 1 "$rc" "$out"
 else
   skipped "handoff slots (scripts/check-handoff.sh absent)"
 fi
@@ -994,6 +1145,297 @@ else
   skipped "task attribution gate (scripts/check-task.sh absent)"
 fi
 
+# Closeout: closing row, report.md, handoffs, export ----------------------------
+if [ -f "$root/scripts/check-closeout.sh" ]; then
+  closeout_fixture() { # dir
+    local dir="$1"
+    mkdir -p "$dir/scripts" "$dir/src"
+    cp "$root/scripts/check-closeout.sh" "$root/scripts/export-report.sh" \
+      "$root/scripts/verify.sh" "$dir/scripts/"
+    chmod +x "$dir/scripts/"*.sh
+    printf '.crew/\n' >"$dir/.gitignore"
+    printf 'a\n' >"$dir/src/a.txt"
+    git -C "$dir" init -q -b master
+    git -C "$dir" config user.email selftest@example.invalid
+    git -C "$dir" config user.name selftest
+    git -C "$dir" add -A
+    git -C "$dir" commit -qm base
+  }
+  write_closeout_report() { # dir task outcome commit [extra]
+    local dir="$1" task="$2" outcome="$3" commit="$4" extra="${5:-}"
+    mkdir -p "$dir/.crew/tasks/$task"
+    cat >"$dir/.crew/tasks/$task/report.md" <<REPORT
+# Closeout report — $task
+
+Status line: $task — $outcome
+
+Outcome: $outcome
+
+Final commit: \`$commit\`
+
+Session: same-session
+
+$extra
+
+## Delivered
+
+Shipped \`src/a.txt\`.
+
+\`\`\`bash
+bash scripts/verify.sh --only test
+\`\`\`
+
+## Verified
+
+| Check | Status | Evidence | Coverage boundary |
+| --- | --- | --- | --- |
+| Unit tests | Passed | \`npm test\` — exit=0 | Unit shape only |
+| Browser interaction | Skipped | Browser absent | Cards unverified |
+
+## Open evidence
+
+Not proven: browser interaction.
+
+## Baseline and scope
+
+- Baseline commit: \`$commit\`.
+- Original scope command: \`check-scope.sh src/\` — exit=0.
+- Allow-list change: none.
+- Rerun: \`check-scope.sh src/\` — exit=0 on \`$commit\`.
+
+## Contributors
+
+- Captain — scoped, routed and closed the work → \`.crew/tasks/$task/report.md\`
+
+Pending handoffs: none
+REPORT
+  }
+  write_good_review() { # dir task
+    local dir="$1" task="$2"
+    mkdir -p "$dir/.crew/tasks/$task"
+    cat >"$dir/.crew/tasks/$task/review.md" <<REVIEW
+# Review — $task
+
+Verdict: PASS
+
+## Commands run
+
+- \`bash scripts/check-handoff.sh\` — exit=0
+
+Not run: nothing
+
+Artifact: \`.crew/tasks/$task/review.md\`
+REVIEW
+  }
+  write_handoff() { # file role status
+    local file="$1" role="$2" status="$3" dir task
+    dir="$(dirname -- "$(dirname -- "$file")")"
+    mkdir -p "$(dirname -- "$file")"
+    cat >"$file" <<HANDOFF
+Status: $status
+Next role: $role
+Task: \`.crew/tasks/t/\`
+Inputs: \`.crew/tasks/t/brief.md\`
+Artifact to write: \`.crew/tasks/t/review.md\`
+Command: \`bash scripts/check-handoff.sh .crew/tasks/t/review.md\` (exit 0)
+
+## Prompt
+
+Perform the $role role on .crew/tasks/t/.
+HANDOFF
+    if [ "$status" = "cleared" ]; then
+      printf 'Cleared: .crew/tasks/t/review.md — exit=0 (check-handoff: PASS)\n' >>"$file"
+    fi
+  }
+
+  # No scratch at all is a skip, named under NOT PROVEN, never a pass.
+  d="$work/closeout-empty"
+  closeout_fixture "$d"
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: no task scratch is skipped with exit 3" 3 "$rc" "$out"
+  expect_contains "closeout: the skip says it is not provable from a clone" 'git-ignored' "$out"
+  out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only closeout 2>&1)"
+  rc=$?
+  expect_exit "closeout: verify --only closeout keeps a skip green" 0 "$rc" "$out"
+  expect_contains "closeout: the skipped check is named under NOT PROVEN" 'NOT PROVEN:.*closeout' "$out"
+
+  # An open brief with build activity and no closing row fails.
+  d="$work/closeout-open"
+  closeout_fixture "$d"
+  base="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$base" >"$d/.crew/tasks/t/brief.md"
+  printf 'Verdict: PASS\n\n- `npm test` — exit=0\n\nNot run: nothing\n\nArtifact: `.crew/tasks/t/build-report.md`\n' \
+    >"$d/.crew/tasks/t/build-report.md"
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: activity beyond the brief with no Captain closing row fails" 1 "$rc" "$out"
+  expect_contains "closeout: the failure names the missing closing row" 'no Captain closing row' "$out"
+
+  # A clean committed worktree with review approved and no closing row still fails.
+  d="$work/closeout-committed"
+  closeout_fixture "$d"
+  base="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$base" >"$d/.crew/tasks/t/brief.md"
+  printf '\n| Role | Artifact | Command | Exit | Verdict |\n| --- | --- | --- | --- | --- |\n| Captain | `.crew/tasks/t/brief.md` | — | `n/a` | `n/a` |\n' \
+    >"$d/.crew/tasks/t/assembly.md"
+  write_good_review "$d" t
+  printf 'b\n' >>"$d/src/a.txt"
+  git -C "$d" add -A && git -C "$d" commit -qm change
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: committed work with an approved review and no closing row fails" 1 "$rc" "$out"
+
+  # Closing row without report.md fails; a valid report + row passes.
+  d="$work/closeout-valid"
+  closeout_fixture "$d"
+  base="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$base" >"$d/.crew/tasks/t/brief.md"
+  cat >"$d/.crew/tasks/t/assembly.md" <<'LOG'
+| Role | Artifact | Command | Exit | Verdict |
+| --- | --- | --- | --- | --- |
+| Captain | `.crew/tasks/t/brief.md` | — | `n/a` | `n/a` |
+| Captain | `.crew/tasks/t/report.md` | `bash scripts/check-closeout.sh t` | 0 | ACCEPTED |
+LOG
+  write_good_review "$d" t
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a closing row with missing report.md fails" 1 "$rc" "$out"
+  expect_contains "closeout: the failure names the missing report" 'report\.md is missing' "$out"
+
+  head="$(git -C "$d" rev-parse HEAD)"
+  write_closeout_report "$d" t ACCEPTED "$head" ""
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a valid report and closing row pass" 0 "$rc" "$out"
+  out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only closeout 2>&1)"
+  rc=$?
+  expect_exit "closeout: verify --only closeout passes a closed task" 0 "$rc" "$out"
+
+  # Report status vocabulary and Passed evidence.
+  sed 's/| Passed |/| OK |/' "$d/.crew/tasks/t/report.md" >"$d/.crew/tasks/t/report.bad"
+  cp "$d/.crew/tasks/t/report.md" "$d/.crew/tasks/t/report.good"
+  mv "$d/.crew/tasks/t/report.bad" "$d/.crew/tasks/t/report.md"
+  out="$(cd "$d" && bash scripts/check-closeout.sh t 2>&1)"
+  rc=$?
+  expect_exit "closeout: an invalid Verified status fails" 1 "$rc" "$out"
+  sed 's/| Passed | `npm test` — exit=0 |/| Passed | looked green |/' \
+    "$d/.crew/tasks/t/report.good" >"$d/.crew/tasks/t/report.md"
+  out="$(cd "$d" && bash scripts/check-closeout.sh t 2>&1)"
+  rc=$?
+  expect_exit "closeout: a Passed row without command/exit evidence fails" 1 "$rc" "$out"
+  cp "$d/.crew/tasks/t/report.good" "$d/.crew/tasks/t/report.md"
+
+  # Pending handoffs fail; cleared handoffs pass only with a valid report.
+  write_handoff "$d/.crew/tasks/t/handoffs/01-inspector.md" inspector pending
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a pending handoff fails" 1 "$rc" "$out"
+  expect_contains "closeout: the failure names the pending handoff" 'still pending' "$out"
+  write_handoff "$d/.crew/tasks/t/handoffs/01-inspector.md" inspector cleared
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a cleared handoff passes with a valid report" 0 "$rc" "$out"
+  write_handoff "$d/.crew/tasks/t/handoffs/02-captain.md" captain pending
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a pending captain handoff blocks closing" 1 "$rc" "$out"
+  write_handoff "$d/.crew/tasks/t/handoffs/02-captain.md" captain cleared
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: cleared captain handoff allows closing" 0 "$rc" "$out"
+
+  # Export parity when docs/reports/ exists.
+  mkdir -p "$d/docs/reports"
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a requested export that is missing fails" 1 "$rc" "$out"
+  out="$(cd "$d" && bash scripts/export-report.sh t 2>&1)"
+  rc=$?
+  expect_exit "export: copies report.md to docs/reports/<task>.md" 0 "$rc" "$out"
+  if [ -f "$d/docs/reports/t.md" ]; then
+    ok "export: the durable export exists"
+  else
+    no "export: the durable export exists"
+  fi
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a matching export passes" 0 "$rc" "$out"
+  printf '\ndrift\n' >>"$d/docs/reports/t.md"
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: a drifted export fails" 1 "$rc" "$out"
+
+  # Outcome/review agreement and next-pass handoff.
+  d="$work/closeout-changes"
+  closeout_fixture "$d"
+  base="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$base" >"$d/.crew/tasks/t/brief.md"
+  cat >"$d/.crew/tasks/t/assembly.md" <<'LOG'
+| Role | Artifact | Command | Exit | Verdict |
+| --- | --- | --- | --- | --- |
+| Captain | `.crew/tasks/t/brief.md` | — | `n/a` | `n/a` |
+| Captain | `.crew/tasks/t/report.md` | `bash scripts/check-closeout.sh t` | 1 | CHANGES REQUESTED |
+LOG
+  printf 'Verdict: FAIL\n\n- `npm test` — exit=1\n\nNot run: nothing\n\nArtifact: `.crew/tasks/t/review.md`\n' \
+    >"$d/.crew/tasks/t/review.md"
+  write_closeout_report "$d" t 'CHANGES REQUESTED' "$base" ""
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: CHANGES REQUESTED with no next pass fails" 1 "$rc" "$out"
+  printf '| Builder | `.crew/tasks/t/build-report.md` | `bash scripts/check-handoff.sh <report>` | 0 | PASS |\n' \
+    >>"$d/.crew/tasks/t/assembly.md"
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: CHANGES REQUESTED with a subsequent Builder row passes" 0 "$rc" "$out"
+
+  # BLOCKED names the human decision.
+  d="$work/closeout-blocked"
+  closeout_fixture "$d"
+  base="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$base" >"$d/.crew/tasks/t/brief.md"
+  cat >"$d/.crew/tasks/t/assembly.md" <<'LOG'
+| Role | Artifact | Command | Exit | Verdict |
+| --- | --- | --- | --- | --- |
+| Captain | `.crew/tasks/t/brief.md` | — | `n/a` | `n/a` |
+| Captain | `.crew/tasks/t/report.md` | `bash scripts/check-closeout.sh t` | 1 | BLOCKED |
+LOG
+  write_closeout_report "$d" t BLOCKED "$base" ""
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: BLOCKED without a human decision fails" 1 "$rc" "$out"
+  write_closeout_report "$d" t BLOCKED "$base" "Human decision: approve the new dependency under docs/decisions/0003"
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: BLOCKED naming the human decision passes" 0 "$rc" "$out"
+
+  # review.md must agree with ACCEPTED.
+  d="$work/closeout-mismatch"
+  closeout_fixture "$d"
+  base="$(git -C "$d" rev-parse HEAD)"
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$base" >"$d/.crew/tasks/t/brief.md"
+  cat >"$d/.crew/tasks/t/assembly.md" <<'LOG'
+| Role | Artifact | Command | Exit | Verdict |
+| --- | --- | --- | --- | --- |
+| Captain | `.crew/tasks/t/brief.md` | — | `n/a` | `n/a` |
+| Captain | `.crew/tasks/t/report.md` | `bash scripts/check-closeout.sh t` | 0 | ACCEPTED |
+LOG
+  printf 'Verdict: FAIL\n\n- `npm test` — exit=1\n\nNot run: nothing\n\nArtifact: `.crew/tasks/t/review.md`\n' \
+    >"$d/.crew/tasks/t/review.md"
+  write_closeout_report "$d" t ACCEPTED "$base" ""
+  out="$(cd "$d" && bash scripts/check-closeout.sh 2>&1)"
+  rc=$?
+  expect_exit "closeout: ACCEPTED without Inspector Verdict: PASS fails" 1 "$rc" "$out"
+else
+  skipped "closeout validator (scripts/check-closeout.sh absent)"
+fi
+
 # Task scratch stays git-ignored ---------------------------------------------
 if [ -f "$root/.gitignore" ]; then
   d="$work/task-scratch"
@@ -1021,22 +1463,22 @@ fi
 if [ -f "$root/agents/templates/AGENTS.host.md" ] && [ -f "$root/CREW.md" ] &&
   [ -f "$root/docs/guardrails.md" ]; then
   scaffold="$(wc -l <"$root/agents/templates/AGENTS.host.md" | tr -d ' ')"
-  if [ "$scaffold" -le 200 ]; then
-    ok "budget: the host scaffold stays under 200 lines ($scaffold)"
+  if [ "$scaffold" -le 240 ]; then
+    ok "budget: the host scaffold stays under 240 lines ($scaffold)"
   else
-    no "budget: the host scaffold stays under 200 lines (got $scaffold)"
+    no "budget: the host scaffold stays under 240 lines (got $scaffold)"
   fi
   # The Captain's set is these three files plus the installer's skills.conf
-  # template and roster.conf; 40 of the 800 lines are reserved for roster.conf.
+  # template and roster.conf; 40 of the 920 lines are reserved for roster.conf.
   # docs/context-budget.md states both.
   skills_set=0
   [ -f "$root/agents/templates/skills.host.conf" ] &&
     skills_set="$(wc -l <"$root/agents/templates/skills.host.conf" | tr -d ' ')"
   crew_set=$((scaffold + $(wc -l <"$root/CREW.md" | tr -d ' ') + $(wc -l <"$root/docs/guardrails.md" | tr -d ' ') + skills_set))
-  if [ "$crew_set" -le 760 ]; then
-    ok "budget: the Captain's set fits its ceiling ($crew_set + roster.conf <= 800)"
+  if [ "$crew_set" -le 880 ]; then
+    ok "budget: the Captain's set fits its ceiling ($crew_set + roster.conf <= 920)"
   else
-    no "budget: the Captain's set fits its ceiling ($crew_set + roster.conf > 800)"
+    no "budget: the Captain's set fits its ceiling ($crew_set + roster.conf > 920)"
   fi
 else
   skipped "context budget (contract, CREW.md or guardrails.md absent)"
@@ -1108,6 +1550,171 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   fi
 else
   skipped "end-to-end hire (scripts/hire.sh or CREW.md absent)"
+fi
+
+# End to end: a host task with the subagent-unavailable handoff fallback -------
+if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/scripts/check-closeout.sh" ] &&
+  [ -f "$root/CREW.md" ]; then
+  d="$work/e2e-closeout"
+  mkdir -p "$d/roleworks"
+  for item in CREW.md README.md CHANGELOG.md LICENSE .gitignore scripts agents docs; do
+    [ -e "$root/$item" ] || continue
+    cp -R "$root/$item" "$d/roleworks/"
+  done
+  git -C "$d" init -q -b master
+  git -C "$d" config user.email selftest@example.invalid
+  git -C "$d" config user.name selftest
+  git -C "$d" add -A
+  git -C "$d" commit -qm base
+  out="$(cd "$d" && bash roleworks/scripts/hire.sh 2>&1)"
+  rc=$?
+  expect_exit "e2e closeout: hire into an empty repository" 0 "$rc" "$out"
+  git -C "$d" add -A
+  git -C "$d" commit -qm hired
+  hired_head="$(git -C "$d" rev-parse HEAD)"
+
+  mkdir -p "$d/src"
+  printf 'console.log(1)\n' >"$d/src/app.js"
+  git -C "$d" add -A && git -C "$d" commit -qm 'feat: add app'
+  builder_head="$(git -C "$d" rev-parse HEAD)"
+
+  mkdir -p "$d/.crew/tasks/t"
+  printf '# Brief\n\n- Baseline: commit `%s`, clean tree.\n' "$hired_head" >"$d/.crew/tasks/t/brief.md"
+  cat >"$d/.crew/tasks/t/build-report.md" <<'BUILD'
+# Build report — t
+
+Verdict: PASS
+
+Session: same-session
+
+## Evidence
+
+| Check (what it establishes) | Status | Evidence | Coverage boundary |
+| --- | --- | --- | --- |
+| App loads | Passed | `node -e 1` — exit=0 | syntax only |
+
+## Commands run
+
+- `node -e 1` — exit=0
+
+Not run: browser interaction
+
+Artifact: `.crew/tasks/t/build-report.md`
+BUILD
+  cat >"$d/.crew/tasks/t/assembly.md" <<'LOG'
+| Role | Artifact | Command | Exit | Verdict |
+| --- | --- | --- | --- | --- |
+| Captain | `.crew/tasks/t/brief.md` | — | `n/a` | `n/a` |
+| Builder | `.crew/tasks/t/build-report.md` | `bash roleworks/scripts/check-handoff.sh <report>` | 0 | PASS |
+LOG
+  write_e2e_handoff() { # file role status
+    local file="$1" role="$2" status="$3"
+    mkdir -p "$(dirname -- "$file")"
+    cat >"$file" <<HANDOFF
+Status: $status
+Next role: $role
+Task: \`.crew/tasks/t/\`
+Inputs: \`.crew/tasks/t/brief.md\`, \`.crew/tasks/t/build-report.md\`
+Artifact to write: \`.crew/tasks/t/review.md\`
+Command: \`bash roleworks/scripts/check-handoff.sh .crew/tasks/t/review.md\` (exit 0)
+
+## Prompt
+
+Read roleworks/agents/roles/$role.md and review .crew/tasks/t/.
+HANDOFF
+    if [ "$status" = "cleared" ]; then
+      printf 'Cleared: .crew/tasks/t/review.md — exit=0 (check-handoff: PASS)\n' >>"$file"
+    fi
+  }
+  write_e2e_handoff "$d/.crew/tasks/t/handoffs/01-inspector.md" inspector pending
+
+  out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
+  rc=$?
+  expect_exit "e2e closeout: an unresolved pending handoff leaves verify failing" 1 "$rc" "$out"
+  expect_contains "e2e closeout: the failure is the closeout check" 'no Captain closing row' "$out"
+
+  cat >"$d/.crew/tasks/t/review.md" <<'REVIEW'
+# Review — t
+
+Verdict: PASS
+
+Session: fresh
+
+## Commands run
+
+- `bash roleworks/scripts/check-handoff.sh .crew/tasks/t/review.md` — exit=0
+
+Not run: nothing
+
+Artifact: `.crew/tasks/t/review.md`
+REVIEW
+  write_e2e_handoff "$d/.crew/tasks/t/handoffs/01-inspector.md" inspector cleared
+  out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
+  rc=$?
+  expect_exit "e2e closeout: a cleared handoff without a Captain report still fails" 1 "$rc" "$out"
+
+  cat >"$d/.crew/tasks/t/report.md" <<REPORT
+# Closeout report — t
+
+Status line: t — ACCEPTED
+
+Outcome: ACCEPTED
+
+Final commit: \`$builder_head\`
+
+Session: same-session
+
+## Delivered
+
+Shipped \`src/app.js\`.
+
+\`\`\`bash
+node src/app.js
+\`\`\`
+
+## Verified
+
+| Check | Status | Evidence | Coverage boundary |
+| --- | --- | --- | --- |
+| App loads | Passed | \`node -e 1\` — exit=0 | syntax only |
+| Browser interaction | Skipped | Browser absent | rendered behavior unverified |
+
+## Open evidence
+
+Not proven: browser interaction.
+
+## Baseline and scope
+
+- Baseline commit: \`$hired_head\`.
+- Original scope command: none — exit=0.
+- Allow-list change: none.
+- Rerun: none — exit=0 on \`$builder_head\`.
+
+## Contributors
+
+- Captain — scoped, routed and closed the work → \`.crew/tasks/t/report.md\`
+- Builder — added src/app.js → \`.crew/tasks/t/build-report.md\`
+
+Pending handoffs: none
+REPORT
+  printf '| Captain | `.crew/tasks/t/report.md` | `bash roleworks/scripts/check-closeout.sh t` | 0 | ACCEPTED |\n' \
+    >>"$d/.crew/tasks/t/assembly.md"
+  out="$(cd "$d" && bash roleworks/scripts/export-report.sh t 2>&1)"
+  rc=$?
+  expect_exit "e2e closeout: export-report copies the closeout report" 0 "$rc" "$out"
+  if [ -f "$d/docs/reports/t.md" ]; then
+    ok "e2e closeout: the durable export exists"
+  else
+    no "e2e closeout: the durable export exists"
+  fi
+  git -C "$d" add -A
+  git -C "$d" commit -qm 'docs: export closeout report'
+  out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
+  rc=$?
+  expect_exit "e2e closeout: a valid report, cleared handoff and export pass full verify" 0 "$rc" "$out"
+  expect_contains "e2e closeout: verify ran the closeout check" '==> closeout' "$out"
+else
+  skipped "end-to-end closeout (scripts/hire.sh, check-closeout.sh or CREW.md absent)"
 fi
 
 printf '\nselftest: %d passed, %d failed, %d skipped.\n' "$pass" "$fail" "$skip"

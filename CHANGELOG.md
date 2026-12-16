@@ -11,6 +11,21 @@ of the template" in them as "a pinned crew folder"; the hire story is
 
 ## [Unreleased]
 
+A task is now complete only when the Captain writes a closeout `report.md` and
+records the closing row in `assembly.md` in the same step; a clean committed
+worktree without them fails the new `closeout` check in host mode. Reports carry
+an evidence table (Check | Status | Evidence | Coverage boundary) with statuses
+exactly `Passed`, `Failed` or `Skipped`, baseline/scope rerun disclosure, and
+Inspector's claims-checked table. Inspector, Sentinel and Scout run in fresh
+sessions; when a harness cannot start one, the session writes a forwardable
+pending handoff under `.crew/tasks/<task>/handoffs/` and marks the task
+incomplete. `check-scope.sh` excludes crew infrastructure and prints it under
+`ignored:`.
+
+**Breaking.** The new closeout, session and handoff wording lives in the
+host-owned `AGENTS.md`, which the installer never overwrites. An existing host
+keeps the old wording until it edits the file by hand; see **Upgrade notes**.
+
 The skill library grew from 10 to 76 skills and host skill management moved to
 its own toggle file. Hosts now enable or disable any available skill with one
 `<name>=on|off` line in `skills.conf`; `roster.conf` keeps roles, stack notes,
@@ -23,6 +38,23 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- `agents/prompts/captain-report.md`: the closeout `report.md` template — the
+task's short entry point with `Outcome:`, `Final commit:`, `Delivered:`, a
+`Verified:` table, `Open evidence:` / `Not proven:`, `Baseline and scope:`,
+`Contributors:` and `Pending handoffs:`.
+- `agents/prompts/sentinel-report.md`: Sentinel's report file with the four
+`check-handoff.sh` slots, risk table and evidence rows for dependency licenses,
+secret scan and exposure review.
+- `agents/prompts/session-handoff.md`: the forwardable pending-handoff template at
+`.crew/tasks/<task>/handoffs/<NN>-<role>.md`.
+- `scripts/check-closeout.sh`: closeout validator, wired into `verify.sh` in host
+mode as the `closeout` check (exit `3` skipped when no `.crew/tasks` scratch
+exists). Enforces the closing row + `report.md`, outcome/review agreement,
+Verified status vocabulary and evidence, cleared handoffs, and export parity.
+- `scripts/export-report.sh <task>`: copies the closeout report to the optional
+host-owned durable path `docs/reports/<task>.md`.
+- `docs/decisions/0014-required-closeout-report.md` and
+`docs/decisions/0015-role-sessions-and-handoff-fallback.md`.
 - 66 new skills under `agents/skills/core/`, `roles/` and `domains/`, covering
 the Captain, Builder, Gauntlet, Inspector, Sentinel, Scribe, Scout and
 Dispatcher roles plus compliance/security domains (`hipaa`, `fedramp`, `soc2`,
@@ -38,9 +70,33 @@ skills are on by default; the seven compliance regimes are off.
 
 ### Changed
 
+- `scripts/check-scope.sh` resolves `crew_dir` and `overlay_dir` through
+  `check-crew.sh --print` and excludes `.crew/`, the crew folder and the overlay
+  from changed-path collection, matching `check-task.sh`; excluded paths are
+  printed under `ignored:` when present. Product paths stay strict.
+- `scripts/check-handoff.sh` validates evidence-table statuses (`Passed`,
+  `Failed`, `Skipped`) and requires a reason on `Skipped` rows where a table with
+  a `Coverage boundary` header is present.
+- `scripts/verify.sh` (host mode) runs `closeout`; `scripts/check-docs.sh` also
+  checks the prompts catalog; `docs/context-budget.md` line counts and ceilings
+  were updated for the grown always-loaded set.
+- `agents/prompts/build-report.md`, `test-report.md`, `review.md` and
+  `acceptance-report.md`: evidence table with coverage boundary, `Session:`
+  declaration, baseline/scope disclosure, Scribe ownership marking, and
+  Inspector's claims-checked table.
+- `agents/roles/` and `agents/roles/README.md`: session requirements for every
+  role (Inspector/Sentinel/Scout fresh), Captain closeout report procedure,
+  Sentinel report file, staffing/Skills rules for assigned roles only, Scout
+  default for user-facing changes, and mid-task targeted-check workflow.
+- `agents/prompts/task-brief.md`, `agents/roles/captain.md`: Assigned roles and
+  slices mapping; Skills lists only assigned roles; Scout default with named
+  journey; unstaffed enabled roles are not listed.
+- `agents/prompts/assembly-log.md`, `agents/skills/core/handoff.md`: closing row
+  points at `report.md` and records the closeout command/exit; handoff fallback
+  and cleared handoff fields documented.
 - `scripts/check-crew.sh` validates `roster.conf` and `skills.conf`, rejects
-legacy `skills.*` keys with a pointer to `skills.conf`, and names the file and
-line in every failure.
+  legacy `skills.*` keys with a pointer to `skills.conf`, and names the file and
+  line in every failure.
 - `scripts/hire.sh` writes five host-owned files: adds `skills.conf` and updates
 the roster, appended contract block and next-step output.
 - `agents/roles/captain.md`, `agents/prompts/task-brief.md`,
@@ -104,6 +160,40 @@ the file by hand; the paragraphs are quoted under **Upgrade notes**.
 
 - Edit your `AGENTS.md` by hand; the installer does not rewrite it. Below, keep
   your own crew folder name if it is not `roleworks/`.
+- The routing gate now needs the closeout step and report. Replace items 4–5
+  and the paragraph after the gate with:
+
+  > 4. `.crew/tasks/<task>/report.md` exists and `.crew/tasks/<task>/assembly.md`
+  >    carries the Captain's closing row, written in the same step;
+  >    `bash roleworks/scripts/check-closeout.sh <task>` exits 0 and every handoff
+  >    is cleared (`Pending handoffs: none`).
+  > 5. `./scripts/verify.sh` exits 0 at closeout, or the failure is reported. In a
+  >    host it runs the `task` check and the `closeout` check.
+  >
+  > Full `./scripts/verify.sh` is the completion gate: while a task is open beyond
+  > the brief its `closeout` check fails by design; mid-task roles run targeted
+  > `./scripts/verify.sh --only <check>` checks and reserve full verify for
+  > closeout. Inspector, Sentinel and Scout need fresh sessions; if your harness
+  > cannot start one, write `.crew/tasks/<task>/handoffs/<NN>-<role>.md` from
+  > `roleworks/agents/prompts/session-handoff.md`, print
+  > `[crew] INCOMPLETE — N handoff(s) pending...`, and do not claim the task is
+  > done until handoffs are cleared and Captain closeout is recorded.
+
+- In **Working as a team**, make Skills list assigned roles only (roles with no
+  slice have no row), assign Scout by default for user-facing/UI/workflow/setup
+  changes, and state that Sentinel is assigned for dependency, secret, config,
+  permission or trust-boundary changes.
+
+- In **Definition of done**, replace item 7 with:
+
+  > 7. The task is recorded under `.crew/tasks/<task>/`: `brief.md`,
+  >    `build-report.md` (`test-report.md` when Gauntlet ran, `sentinel-report.md`
+  >    / `acceptance-report.md` when staffed), `review.md` by an author other than
+  >    the Builder, `report.md`, and a closing row in `assembly.md` written in the
+  >    same step. Every handoff is cleared and `scripts/check-closeout.sh` exits 0.
+  >    A change with no review or no closeout report is open, not done: report it
+  >    as open rather than claiming completion.
+
 - Add the routing gate before `## First change`:
 
   > ## The routing gate

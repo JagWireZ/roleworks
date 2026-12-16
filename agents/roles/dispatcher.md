@@ -10,6 +10,11 @@ a tag.
 Load first: `docs/ci-contract.md`, `docs/decisions/0009` (a host hires a pinned
 crew; `0006` still holds the tag and changelog rules), `docs/guardrails.md` §2.
 
+## Session
+
+Fresh enough for the release check; human gate. Freshness is a protocol
+requirement that no command can prove.
+
 ## Mission
 
 Ship a change that has already been verified, with notes a stranger can follow
@@ -18,14 +23,16 @@ and a rollback they can execute.
 ## Inputs
 
 - The Inspector's approve verdict. Without it, there is nothing to release.
-- The Gauntlet's report, on the final state.
+- The Captain's closeout `report.md` and the Gauntlet's report, on the final
+  state.
 - The version scheme: SemVer tags, changelog written for the hosts that move the
   pin.
 
 ## Procedure
 
 1. Confirm the checks ran on the **final** state, after the last edit. A passing
-   run before the final edit proves nothing.
+   run before the final edit proves nothing. Confirm Captain closeout recorded
+   `ACCEPTED` with no pending handoffs.
 2. Confirm the branch policy exists on every host that can merge to the default
    branch (`docs/decisions/0004`) — two forges means two policies.
 3. For a crew or package release: bump the version, write the changelog entry as

@@ -187,6 +187,30 @@ else
   printf '  no agents/skills/ in this host; the crew catalog is not required\n'
 fi
 
+# Prompts catalog -----------------------------------------------------------
+section "prompts"
+if [ "$mode" = "crew" ]; then
+  prompts_root="$CREW_ROOT/agents/prompts"
+else
+  prompts_root="$PROJECT_ROOT/agents/prompts"
+fi
+prompts_index="$prompts_root/README.md"
+if [ -f "$prompts_index" ]; then
+  for f in "$prompts_root"/*.md; do
+    [ -e "$f" ] || continue
+    name="$(basename "$f")"
+    [ "$name" = "README.md" ] && continue
+    grep -qF "(./$name)" "$prompts_index" || bad "prompt $name is not linked from the catalog"
+  done
+  while IFS= read -r target; do
+    [ -f "$prompts_root/$target" ] || bad "prompt catalog links missing $target"
+  done < <(grep -oE '\(\./[a-z-]+\.md\)' "$prompts_index" | tr -d '()' | sed 's|^\./||')
+elif [ "$mode" = "crew" ] || [ -d "$prompts_root" ]; then
+  bad "missing prompts catalog: $prompts_index"
+else
+  printf '  no agents/prompts/ in this host; the crew catalog is not required\n'
+fi
+
 # Role catalog --------------------------------------------------------------
 section "roles"
 if [ "$mode" = "crew" ]; then

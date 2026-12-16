@@ -30,6 +30,54 @@ Names and modes change between versions, so check what the harness loads. The
 requirement does not change: the contract is reachable, the brief path is named,
 the Inspector cannot write.
 
+## Session independence
+
+Fresh sessions are a protocol requirement, not something a command can prove.
+The report's `Session:` line is a declaration.
+
+| Role | Session requirement |
+| --- | --- |
+| Captain | May share with Builder; closes from report artifacts |
+| Builder | May share with Captain after brief |
+| Gauntlet | May share with Builder/author |
+| Inspector | Fresh session; never author |
+| Sentinel | Fresh session when reviewing a change; never author |
+| Scout | Fresh session, clean environment; not the author |
+| Scribe | May share with Builder; ownership explicit |
+| Dispatcher | Fresh enough for the release check; human gate |
+
+## Two paths for fresh-session roles
+
+**Sub-agent-capable path.** When the harness can start a fresh sub-agent or
+session, use it for Inspector, Sentinel and Scout. The current session passes the
+brief, the reports, the artifact path and the acceptance command; the fresh
+session writes its artifact and runs `scripts/check-handoff.sh`. If the harness
+cannot start the next role automatically, the current session still writes the
+handoff artifact instead of asking the human to choose a role.
+
+**Manual-handoff path.** When the harness cannot start a fresh sub-agent or
+session, the producer does not claim the task is done. It writes one pending
+handoff per independent role at
+`.crew/tasks/<task>/handoffs/<NN>-<role>.md` from
+`agents/prompts/session-handoff.md` — two-digit order such as
+`01-inspector.md`, `02-sentinel.md`, `03-scout.md` — in the same step as its
+report and assembly log, then prints one banner:
+
+```
+[crew] INCOMPLETE — 2 handoff(s) pending. Forward .crew/tasks/<task>/handoffs/01-inspector.md to a fresh session; task is not complete until handoffs are cleared and Captain closeout is recorded.
+```
+
+The user forwards the file (or its `## Prompt` block) verbatim into a fresh
+session. That session reads it first, performs the role, writes the report, runs
+`check-handoff.sh`, marks `Status: cleared` with a `Cleared:` line, and either
+starts the next independent role (as a sub-agent or a new handoff) or writes a
+`captain` closeout handoff if the Captain session is not available. The Captain
+consumes all reports, writes `report.md`, updates `assembly.md`, runs
+`check-closeout.sh`, and clears the handoff. Cleared files stay for audit until
+closeout; any `Status: pending` file fails `check-closeout.sh` and is surfaced
+under the `closeout` check in `verify.sh`. Clearing records the hand-off, not the
+identity of the executing session.
+
 ## If the harness only reads its own file
 
 Copy or link once, in the host — never in the crew folder:
@@ -50,12 +98,16 @@ Every handoff is a file, never a pasted conversation
 
 1. The Captain writes `.crew/tasks/<task>/brief.md` at the host root.
 2. The human starts the next role's session and names that path plus the
-   acceptance command.
-3. The role writes `test-report.md` or `review.md` in the same folder and runs
-   `check-handoff.sh` on it before handing off.
+   acceptance command; with the manual-handoff path, the user forwards the
+   handoff file's `## Prompt` block instead.
+3. The role writes its report in the same folder and runs `check-handoff.sh` on
+   it before handing off.
+4. The Captain writes `report.md` and the closing assembly row in the same step,
+   clears every handoff, and runs `check-closeout.sh`.
 
 `.crew/` is git-ignored scratch: it survives context loss on one machine, not a
-clone. A decision that must survive goes to the host's `docs/decisions/`.
+clone. A decision that must survive goes to the host's `docs/decisions/`; the
+optional durable report export is `docs/reports/<task>.md`.
 
 ## Counting turns
 
