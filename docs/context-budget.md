@@ -7,21 +7,21 @@ harness settings, model choice, or the cost of a task
 ## The rule
 
 A document is loaded only by the role that needs it. The always-loaded set is the
-contract, the roster and the one page of rules for that role; a skill, workflow or
-decision record is pulled in only when the task names it. That is why skills are
-opt-in: loading the whole library to change one handler spends the budget the task
-needs.
+contract, the roster, the skill toggles and the one page of rules for that role;
+a skill, workflow or decision record is pulled in only when the task names it.
+That is why skills are opt-in: loading the whole library to change one handler
+spends the budget the task needs.
 
 ## Measured always-loaded set
 
 Line counts from `wc -l` on this tree. A host's `AGENTS.md` starts as the scaffold
-below; its `roster.conf` is the installer's default roster.
+below; its `roster.conf` and `skills.conf` are the installer's defaults.
 
 | Role | Files | Lines |
 | --- | --- | --- |
-| Captain | `AGENTS.md` (184) + `roster.conf` (37) + `CREW.md` (175) + `docs/guardrails.md` (231) | 627 |
+| Captain | `AGENTS.md` (186) + `roster.conf` (30) + `skills.conf` (94) + `CREW.md` (176) + `docs/guardrails.md` (235) | 721 |
 | Builder | `AGENTS.md` + the brief + its one skill + `docs/guardrails.md` §2/§8 | ~280 |
-| Inspector | `AGENTS.md` + the brief + `agents/skills/review-diff.md` + `docs/guardrails.md` §2 | ~250 |
+| Inspector | `AGENTS.md` + the brief + `agents/skills/roles/review-diff.md` + `docs/guardrails.md` §2 | ~250 |
 
 The Builder and Inspector rows are approximate: the brief is written per task and
 the section slices are not whole files. Each loads only the skill the Captain
@@ -31,12 +31,14 @@ named. The Inspector reads the diff, not the tree.
 
 | Budget | Ceiling | Today | Restoring headroom |
 | --- | --- | --- | --- |
-| `agents/templates/AGENTS.host.md` | 200 lines | 184 | Move host detail to `docs/hiring.md` and link it |
-| Captain's set | 800 lines | 627 | Link detail instead of restating it |
+| `agents/templates/AGENTS.host.md` | 200 lines | 186 | Move host detail to `docs/hiring.md` and link it |
+| Captain's set | 800 lines | 721 | Link detail instead of restating it |
 
-The Captain's set is the scaffold, the installer's default `roster.conf` (37 lines),
-`CREW.md` and `docs/guardrails.md`. Forty of the 800 are reserved for
-`roster.conf`, so the three crew-owned files may not exceed 760 lines.
+The Captain's set is the scaffold, the installer's default `skills.conf`
+(94 lines), its `roster.conf` (30 lines), `CREW.md` and `docs/guardrails.md`.
+Forty of the 800 are reserved for `roster.conf`, so the three crew-owned files
+plus the installer's `skills.conf` template may not exceed 760 lines
+(186 + 235 + 176 + 94 = 691).
 
 `scripts/selftest.sh` enforces both numbers with `wc -l`: a page that grows the set
 beyond a ceiling fails the crew's own suite instead of degrading it silently. Pages

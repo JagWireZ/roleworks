@@ -18,7 +18,7 @@ stack-free, so no language-specific style guide lives here.
 - `kebab-case` for filenames, directories and scripts.
 - In a host project, tests mirror source paths: `src/foo/bar.ts` →
   `tests/foo/bar.test.ts`.
-- Agent assets: `agents/skills/<verb-noun>.md`, `agents/prompts/<task>.md`,
+- Agent assets: `agents/skills/<tier>/<verb-noun>.md` (tiers `core/`, `roles/`, `domains/`), `agents/prompts/<task>.md`,
   `agents/workflows/<process>.md`, `agents/roles/<role>.md`.
 - Docs are lowercase except `AGENTS.md`, `CREW.md` and `README.md`.
 

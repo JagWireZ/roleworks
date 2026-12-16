@@ -20,6 +20,7 @@ Index:
 | 0010 | Entry rule and role banners             | accepted |
 | 0011 | The review loop closes through Captain  | accepted |
 | 0012 | Every prompt is a task, and the gate is mechanical | accepted |
+| 0013 | Skills are enabled with explicit toggles in skills.conf | accepted |
 
 ## Template
 

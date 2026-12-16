@@ -6,12 +6,13 @@ differ by who the change is for.
 
 ## 1. One project needs different behavior: use the overlay
 
-Put the replacement in `crew-local/` at the crew's relative path and name it in
-`roster.conf`:
+Put the replacement in `crew-local/` at the crew's relative path, name a role in
+`roster.conf` and toggle a skill in `skills.conf`:
 
 ```
 my-project/
-├── roster.conf                                  # roles=… security, skills.security=hipaa-review
+├── roster.conf                                  # roles=… security
+├── skills.conf                                  # handoff=on, hipaa-review=on
 └── crew-local/
     └── agents/
         ├── roles/security.md

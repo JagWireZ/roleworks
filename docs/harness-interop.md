@@ -13,7 +13,7 @@ owner: a crew upgrade never rewrites a harness setting, and switching harness
 keeps the same contract.
 
 Every run needs the same three things: `AGENTS.md` at the host root (the
-contract), `roster.conf` (the roster), and the brief at `.crew/tasks/<task>/brief.md` at the
+contract), `roster.conf` (the roster), `skills.conf` (the skill toggles), and the brief at `.crew/tasks/<task>/brief.md` at the
 host root.
 
 ## Harness families
@@ -24,7 +24,7 @@ host root.
 | Cursor | A project rule (`.cursor/rules/` or the settings field) | Put the brief path and acceptance command in the chat or rule | One submitted message is one turn; a new chat per role | Ask mode, or a no-edit rule, in a separate chat |
 | Codex CLI | `AGENTS.md` at the repository root | Name the brief path in the first prompt | One prompt with the final answer is one turn | Read-only sandbox |
 | Gemini CLI | `GEMINI.md` (the context file name is a setting) | Point the context file at a copy or symlink of `AGENTS.md`, then name the brief | One prompt with the final answer is one turn | Sandbox in a separate session |
-| Custom loop | Whatever the driver injects | Inject `AGENTS.md`, `roster.conf` and the brief path | The driver counts one model call ending in an answer | No write or shell tool |
+| Custom loop | Whatever the driver injects | Inject `AGENTS.md`, `roster.conf`, `skills.conf` and the brief path | The driver counts one model call ending in an answer | No write or shell tool |
 
 Names and modes change between versions, so check what the harness loads. The
 requirement does not change: the contract is reachable, the brief path is named,

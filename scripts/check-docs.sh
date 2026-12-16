@@ -161,15 +161,25 @@ else
   skills_root="$PROJECT_ROOT/agents/skills"
 fi
 skills_index="$skills_root/README.md"
+# Skills live in tiers (core/, roles/, domains/); a legacy flat file is still
+# accepted. stacks/ holds stack notes and is not part of the skill catalog.
+skill_exists() {
+  local name="$1" tier
+  for tier in core roles domains; do
+    [ -f "$skills_root/$tier/$name.md" ] && return 0
+  done
+  [ -f "$skills_root/$name.md" ]
+}
 if [ -f "$skills_index" ]; then
-  for f in "$skills_root"/*.md; do
+  for f in "$skills_root"/*.md "$skills_root"/*/*.md; do
     [ -e "$f" ] || continue
+    case "$f" in "$skills_root"/stacks/* | "$skills_root"/*/README.md) continue ;; esac
     [ "$(basename "$f")" = "README.md" ] && continue
     name="$(basename "$f" .md)"
     grep -qE "^\| \`${name}\` " "$skills_index" || bad "skill $name is not in the catalog"
   done
   while IFS= read -r name; do
-    [ -f "$skills_root/$name.md" ] || bad "catalog lists missing skill $name"
+    skill_exists "$name" || bad "catalog lists missing skill $name"
   done < <(grep -oE '^\| `[a-z0-9-]+`' "$skills_index" | sed 's/^| `//; s/`$//')
 elif [ "$mode" = "crew" ] || [ -d "$skills_root" ]; then
   bad "missing skills catalog: $skills_index"

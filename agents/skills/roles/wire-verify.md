@@ -10,7 +10,7 @@ Scope: make `scripts/verify.sh` actually check the project by giving it real
 adding dependencies the stack does not need, choosing the stack
 (`choose-stack` does that), or editing `verify.sh`'s discovery logic — if the
 discovery cannot see your toolchain, that is a crew bug. Report it
-([`../../docs/contributing.md`](../../docs/contributing.md)); a host must not
+([`../../../docs/contributing.md`](../../../docs/contributing.md)); a host must not
 patch it in place, because the fix is lost on the next pin move.
 Owner role: Builder.
 
@@ -27,7 +27,7 @@ runs the crew's checks against this project.
   `docs/decisions/0005` that is TypeScript, Vitest and `license-checker`;
   anything else is a new dependency and needs the owner's approval first
   (`docs/decisions/0003`). The Node command set is
-  [`stacks/node.md`](./stacks/node.md).
+  [`stacks/node.md`](../stacks/node.md).
 
 ## Steps
 

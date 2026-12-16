@@ -6,8 +6,8 @@ the role.
 
 Each role has a **call sign** and a **craft**. The call sign names the teammate
 and is the identifier everywhere a machine reads it: the file is
-`agents/roles/<call-sign>.md` (lowercase), and `roster.conf` and skill `owner:`
-headers use the same word. The craft says what the role is for.
+`agents/roles/<call-sign>.md` (lowercase), and `roster.conf`, `skills.conf` and
+skill `owner:` headers use the same word. The craft says what the role is for.
 
 Every prompt — a question, a review or a one-line fix included — starts with the
 Captain; the human never names the role, and size is not an exemption. An agent

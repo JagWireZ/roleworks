@@ -49,10 +49,10 @@ bash roleworks/scripts/hire.sh
 git add -A && git commit -m "chore: hire the crew"
 ```
 
-`hire.sh` writes four host-owned files once and never overwrites them:
-`AGENTS.md` (the contract agents load), `roster.conf` (the roster), a thin
-`scripts/verify.sh` (the gate) and one marked block in `.gitignore` for task
-scratch. Commit them with the submodule — a pin without the wrapper and the
+`hire.sh` writes five host-owned files once and never overwrites them:
+`AGENTS.md` (the contract agents load), `roster.conf` (the roster),
+`skills.conf` (the skill toggles), a thin `scripts/verify.sh` (the gate) and
+one marked block in `.gitignore` for task scratch. Commit them with the submodule — a pin without the wrapper and the
 contract fails its first check.
 
 It refuses a host it cannot hire correctly, and then writes nothing: a folder
@@ -71,9 +71,10 @@ commands are the same. Full host story: [`docs/hiring.md`](./docs/hiring.md).
 3. Run `./scripts/verify.sh` before anyone says "done".
 4. Humans keep deploy, push, publish and spend.
 
-Configure the team in `roster.conf`
-([schema](./docs/crew-config.md)); add project-specific roles and skills in the
-optional `crew-local/` overlay rather than editing the crew folder.
+Configure the team and its limits in `roster.conf` and toggle available skills
+`on`/`off` in `skills.conf` ([schema](./docs/crew-config.md)); add
+project-specific roles and skills in the optional `crew-local/` overlay rather
+than editing the crew folder.
 
 ## Upgrade
 

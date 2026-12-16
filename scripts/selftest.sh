@@ -205,8 +205,8 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     local d="$1" name="${2:-crew}"
     mkdir -p "$d/$name/scripts" "$d/$name/agents/templates"
     cp "$root/scripts/hire.sh" "$d/$name/scripts/"
-    cp "$root/agents/templates/AGENTS.host.md" "$root/agents/templates/verify.host.sh" \
-      "$d/$name/agents/templates/"
+    cp "$root/agents/templates/AGENTS.host.md" "$root/agents/templates/skills.host.conf" \
+      "$root/agents/templates/verify.host.sh" "$d/$name/agents/templates/"
     printf '# fixture crew\n' >"$d/$name/CREW.md"
     git -C "$d" init -q -b master
   }
@@ -221,6 +221,12 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: the roster points at the crew folder" \
     '^crew_dir=crew$' "$(cat "$d/roster.conf" 2>/dev/null)"
+  expect_contains "hire: writes skills.conf with default toggles" \
+    '^handoff=on$' "$(cat "$d/skills.conf" 2>/dev/null)"
+  expect_contains "hire: compliance skills default to off" \
+    '^hipaa=off$' "$(cat "$d/skills.conf" 2>/dev/null)"
+  expect_not_contains "hire: the default roster carries no skills lists" \
+    '^skills\.' "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: writes the host contract for this project" \
     'hire-fresh' "$(cat "$d/AGENTS.md" 2>/dev/null)"
   # The entry rule is the trigger: a plain request must start the crew, and no
@@ -306,6 +312,8 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   expect_exit "hire: a crew folder with another name is installed" 0 "$rc" "$out"
   expect_contains "hire: the roster names the crew folder it found" \
     '^crew_dir=crew-kit$' "$(cat "$d/roster.conf" 2>/dev/null)"
+  expect_contains "hire: skills.conf names the real crew folder" \
+    'crew-kit/agents/skills/README\.md' "$(cat "$d/skills.conf" 2>/dev/null)"
   expect_not_contains "hire: no bare crew name is left in the host contract" \
     'roleworks' "$(cat "$d/AGENTS.md" 2>/dev/null)"
   expect_contains "hire: the host contract names the real crew folder" \
@@ -319,7 +327,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   rc=$?
   expect_exit "hire: a crew that is not a direct child of the root is refused" 1 "$rc" "$out"
   expect_contains "hire: the refusal names the expected parent folder" 'direct child' "$out"
-  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ]; then
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/skills.conf" ] && [ ! -e "$d/AGENTS.md" ]; then
     ok "hire: that refusal writes nothing at the root"
   else
     no "hire: that refusal writes nothing at the root"
@@ -336,7 +344,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   expect_contains "hire: the refusal names verify.d/ as the route" 'verify\.d/' "$out"
   expect_contains "hire: the refused run leaves the host script alone" \
     'host own checks' "$(cat "$d/scripts/verify.sh")"
-  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/.gitignore" ]; then
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/skills.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/.gitignore" ]; then
     ok "hire: the wrapper refusal writes nothing"
   else
     no "hire: the wrapper refusal writes nothing"
@@ -351,6 +359,8 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   rc=$?
   expect_exit "hire: an existing host is not refused" 0 "$rc" "$out"
   expect_contains "hire: keeps an existing roster.conf" '^roles=captain$' "$(cat "$d/roster.conf")"
+  expect_contains "hire: writes skills.conf beside an existing roster" \
+    '^handoff=on$' "$(cat "$d/skills.conf" 2>/dev/null)"
   expect_contains "hire: keeps the host's own contract text" '^# mine$' "$(cat "$d/AGENTS.md")"
   expect_contains "hire: appends a marked crew block" 'roleworks:begin' "$(cat "$d/AGENTS.md")"
   expect_not_contains "hire: the appended block never sends the reader to CREW.md" \
@@ -363,7 +373,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   rc=$?
   expect_exit "hire: --dry-run succeeds" 0 "$rc" "$out"
   expect_contains "hire: --dry-run says nothing is written" 'nothing' "$out"
-  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/scripts" ]; then
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/skills.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/scripts" ]; then
     ok "hire: --dry-run writes nothing"
   else
     no "hire: --dry-run writes nothing"
@@ -415,6 +425,7 @@ if [ -f "$root/scripts/check-docs.sh" ] && [ -f "$root/agents/templates/AGENTS.h
   printf '# Crew docs\n\n[broken](./missing.md)\n' >"$crew/docs/index.md"
   cp "$root/agents/templates/AGENTS.host.md" "$d/AGENTS.md"
   : >"$d/roster.conf"
+  : >"$d/skills.conf"
 
   out="$(PROJECT_ROOT="$d" bash "$crew/scripts/check-docs.sh" 2>&1)"
   rc=$?
@@ -521,12 +532,15 @@ if [ -f "$root/scripts/check-crew.sh" ]; then
 # fixture roster
 crew_dir=crew
 roles=captain builder inspector
-skills.all=handoff
-skills.builder=add-feature
-skills.inspector=review-diff
 stack_notes=node
 max_attempts=2
 max_turns=10
+CONF
+    cat >"$1/skills.conf" <<'CONF'
+# fixture skill toggles
+handoff=on
+add-feature=on
+review-diff=on
 CONF
   }
 
@@ -551,6 +565,13 @@ CONF
   crew_fixture "$d"
   crew_config "$d"
   crew_case "a valid config passes" 0 "$d" 'roster\.conf is valid'
+
+  d="$work/crew-tiered"
+  crew_fixture "$d"
+  crew_config "$d"
+  mkdir -p "$d/crew/agents/skills/roles"
+  mv "$d/crew/agents/skills/add-feature.md" "$d/crew/agents/skills/roles/add-feature.md"
+  crew_case "a skill in a tier directory validates" 0 "$d" 'roster\.conf is valid'
 
   d="$work/crew-none"
   crew_fixture "$d"
@@ -598,8 +619,58 @@ CONF
   d="$work/crew-skill"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/roster.conf" 's/^skills.builder=.*/skills.builder=add-feature ghost-skill/'
-  crew_case "a skill that does not exist fails" 1 "$d" 'roster\.conf:[0-9]+: .*ghost-skill'
+  printf 'ghost-skill=on\n' >>"$d/skills.conf"
+  crew_case "a skill that does not exist fails" 1 "$d" 'skills\.conf:[0-9]+: .*ghost-skill'
+
+  d="$work/crew-skill-value"
+  crew_fixture "$d"
+  crew_config "$d"
+  crew_edit "$d/skills.conf" 's/^add-feature=on$/add-feature=maybe/'
+  crew_case "an invalid skill toggle fails" 1 "$d" 'skills\.conf:[0-9]+: .*must be on or off'
+
+  d="$work/crew-skill-off-unknown"
+  crew_fixture "$d"
+  crew_config "$d"
+  printf 'ghost-skill=off\n' >>"$d/skills.conf"
+  crew_case "an unknown skill fails even when off" 1 "$d" 'skills\.conf:[0-9]+: .*ghost-skill'
+
+  d="$work/crew-skill-duplicate"
+  crew_fixture "$d"
+  crew_config "$d"
+  printf 'handoff=on\n' >>"$d/skills.conf"
+  crew_case "a duplicate skill toggle fails" 1 "$d" 'duplicate skill'
+
+  d="$work/crew-skills-missing"
+  crew_fixture "$d"
+  crew_config "$d"
+  rm "$d/skills.conf"
+  crew_case "a missing skills.conf fails" 1 "$d" 'no skills\.conf'
+
+  d="$work/crew-skills-print"
+  crew_fixture "$d"
+  crew_config "$d"
+  out="$(cd "$d" && bash scripts/check-crew.sh --print skills 2>&1)"
+  rc=$?
+  expect_exit "crew: --print skills exits 0" 0 "$rc" "$out"
+  expect_contains "crew: --print skills returns the enabled list" \
+    '^handoff add-feature review-diff$' "$out"
+
+  d="$work/crew-skills-disabled"
+  crew_fixture "$d"
+  crew_config "$d"
+  crew_edit "$d/skills.conf" 's/^add-feature=on$/add-feature=off/'
+  out="$(cd "$d" && bash scripts/check-crew.sh --print skills 2>&1)"
+  rc=$?
+  expect_exit "crew: a disabled skill still validates" 0 "$rc" "$out"
+  expect_not_contains "crew: a disabled skill is not in --print skills" \
+    'add-feature' "$out"
+
+  d="$work/crew-skill-missing-overlay-owner"
+  crew_fixture "$d"
+  crew_skill "$d" add-test gauntlet
+  crew_config "$d"
+  printf 'add-test=on\n' >>"$d/skills.conf"
+  crew_case "an enabled skill whose owner role is not enabled still validates" 0 "$d"
 
   d="$work/crew-stack"
   crew_fixture "$d"
@@ -646,8 +717,9 @@ CONF
   d="$work/crew-owner"
   crew_fixture "$d"
   crew_config "$d"
-  crew_edit "$d/roster.conf" 's/^skills.builder=.*/skills.captain=add-feature/'
-  crew_case "a skill owned by another role fails" 1 "$d" 'roster\.conf:[0-9]+: .*declares owner'
+  printf 'skills.all=handoff\n' >>"$d/roster.conf"
+  crew_case "a legacy skills key fails and names skills.conf" 1 "$d" \
+    'roster\.conf:[0-9]+: .*skills\.conf'
 
   d="$work/crew-duplicate"
   crew_fixture "$d"
@@ -671,13 +743,13 @@ CONF
   crew_fixture "$d"
   crew_config "$d"
   crew_edit "$d/crew/agents/skills/add-feature.md" '1,5d'
-  crew_case "a skill with no header fails" 1 "$d" 'roster\.conf:[0-9]+: .*has no <!-- crew-skill'
+  crew_case "a skill with no header fails" 1 "$d" 'skills\.conf:[0-9]+: .*has no <!-- crew-skill'
 
   d="$work/crew-badheader"
   crew_fixture "$d"
   crew_config "$d"
   crew_edit "$d/crew/agents/skills/add-feature.md" 's/^owner: builder$/owner: Builder!*/'
-  crew_case "a malformed owner header fails" 1 "$d" 'roster\.conf:[0-9]+: .*malformed owner'
+  crew_case "a malformed owner header fails" 1 "$d" 'skills\.conf:[0-9]+: .*malformed owner'
 
   d="$work/crew-model"
   crew_fixture "$d"
@@ -707,7 +779,7 @@ CONF
   } >"$d/overlay/agents/skills/extra.md"
   printf 'overlay_dir=overlay\n' >>"$d/roster.conf"
   crew_edit "$d/roster.conf" 's/^roles=.*/roles=captain builder inspector gauntlet/'
-  crew_edit "$d/roster.conf" 's/^skills.all=.*/skills.all=handoff extra/'
+  printf 'extra=on\n' >>"$d/skills.conf"
   crew_case "the overlay supplies a role and a skill" 0 "$d" 'roster\.conf is valid'
 else
   skipped "crew config validator (scripts/check-crew.sh absent)"
@@ -954,9 +1026,13 @@ if [ -f "$root/agents/templates/AGENTS.host.md" ] && [ -f "$root/CREW.md" ] &&
   else
     no "budget: the host scaffold stays under 200 lines (got $scaffold)"
   fi
-  # The Captain's set is these three files plus the installer's roster.conf; 40 of
-  # the 800 lines are reserved for that file. docs/context-budget.md states both.
-  crew_set=$((scaffold + $(wc -l <"$root/CREW.md" | tr -d ' ') + $(wc -l <"$root/docs/guardrails.md" | tr -d ' ')))
+  # The Captain's set is these three files plus the installer's skills.conf
+  # template and roster.conf; 40 of the 800 lines are reserved for roster.conf.
+  # docs/context-budget.md states both.
+  skills_set=0
+  [ -f "$root/agents/templates/skills.host.conf" ] &&
+    skills_set="$(wc -l <"$root/agents/templates/skills.host.conf" | tr -d ' ')"
+  crew_set=$((scaffold + $(wc -l <"$root/CREW.md" | tr -d ' ') + $(wc -l <"$root/docs/guardrails.md" | tr -d ' ') + skills_set))
   if [ "$crew_set" -le 760 ]; then
     ok "budget: the Captain's set fits its ceiling ($crew_set + roster.conf <= 800)"
   else
@@ -984,6 +1060,7 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/CREW.md" ]; then
   rc=$?
   expect_exit "e2e: hire into an empty repository" 0 "$rc" "$out"
   expect_contains "e2e: the hire validated the roster it wrote" 'roster\.conf is valid' "$out"
+  expect_contains "e2e: the hire validated skills.conf" 'skills\.conf is valid' "$out"
   out="$(cd "$d" && bash scripts/verify.sh 2>&1)"
   rc=$?
   expect_exit "e2e: the hired host passes its gate" 0 "$rc" "$out"

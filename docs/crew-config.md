@@ -1,15 +1,17 @@
-# The crew config: `roster.conf`
+# The crew config: `roster.conf` and `skills.conf`
 
-A host that hires the crew keeps one small file at its root, `roster.conf`.
-`scripts/hire.sh` writes it once from the default roster; the host edits its own
-copy and the installer never overwrites it. It defines **the agent team only**:
-roles, skills per role, stack notes and run limits. No project facts, no secrets,
-no URLs, no paths outside the project — those belong in the host's own `docs/`.
+A host that hires the crew keeps two small files at its root: `roster.conf` for
+the agent team (roles, stack notes, layout, limits) and `skills.conf` for the
+skills that team may use. `scripts/hire.sh` writes both once from the defaults;
+the host edits its own copies and the installer never overwrites them. They
+define **the agent team only**: no project facts, no secrets, no URLs, no paths
+outside the project — those belong in the host's own `docs/`.
 
-`scripts/check-crew.sh` validates the file; `verify.sh` runs it as the `crew`
-check. No config means exit `3`, which `verify.sh` counts as **skipped** — never
-a pass. Decisions: [0007](./decisions/0007-crew-as-subfolder.md),
-[0009](./decisions/0009-hiring-as-a-pinned-crew.md).
+`scripts/check-crew.sh` validates both files; `verify.sh` runs it as the `crew`
+check. No `roster.conf` means exit `3`, which `verify.sh` counts as **skipped** —
+never a pass. Decisions: [0007](./decisions/0007-crew-as-subfolder.md),
+[0009](./decisions/0009-hiring-as-a-pinned-crew.md),
+[0013](./decisions/0013-skill-enable-toggles.md).
 
 ## Example
 
@@ -20,14 +22,7 @@ overlay_dir=crew-local
 
 roles=captain builder gauntlet inspector sentinel scribe scout dispatcher
 
-skills.all=handoff
-skills.captain=choose-stack
-skills.builder=add-feature fix-bug wire-verify
-skills.gauntlet=add-test fix-bug
-skills.inspector=review-diff
-skills.sentinel=audit-dependencies
-skills.scribe=record-decision
-skills.dispatcher=prepare-release
+# Skills are toggled in skills.conf, not here.
 
 stack_notes=node
 
@@ -44,18 +39,46 @@ max_turns=40
 # model.builder=haiku
 ```
 
-Every skill listed here names the role above it (or `any`) in its own header; a
-skill under the wrong role fails the `crew` check, naming the line.
+```ini
+# skills.conf: enable (on) or disable (off) available skills. No project facts.
+# One skill per line: <name>=on|off; a missing line is off.
+handoff=on
+choose-stack=on
+add-feature=on
+review-diff=on
+hipaa=off
+```
 
-## Keys
+## `skills.conf`
+
+`skills.conf` is the single toggle list for available skills. One line per
+skill: `<name>=on` or `<name>=off`; a skill with no line is off. To enable or
+disable a skill, change its value and re-run `./scripts/verify.sh` — no role
+wiring to edit, no crew folder to touch.
+
+- A skill name is the filename without `.md` in a tier (`core/`, `roles/`,
+  `domains/`) or the legacy flat path, resolved in the overlay first.
+- Values are exactly `on` or `off`. An unknown skill name, duplicate line,
+  malformed name or other value fails the `crew` check, naming `skills.conf:<line>`.
+- Every listed skill's `owner:` header is validated for shape; an enabled skill
+  is available to the roles its header names (or all roles for `any`). A skill
+  whose owner role is not in `roles=` stays enabled but no role can use it.
+- Every available skill is listed in
+  [`agents/templates/skills.host.conf`](../agents/templates/skills.host.conf),
+  which `scripts/hire.sh` copies; the defaults are all core, role craft and
+  generic domain skills `on`, and the compliance regimes `hipaa`, `fedramp`,
+  `soc2`, `pci-dss`, `gdpr`, `iso-27001` and `cis-controls` `off` until a
+  project opts in.
+- `scripts/check-crew.sh --print skills` prints the enabled skill names in file
+  order.
+
+## `roster.conf` keys
 
 | Key | Meaning | Validation |
 | --- | --- | --- |
 | `crew_dir` | The delivered crew folder, relative to the project root | Defaults to `roleworks`; the folder must exist |
 | `overlay_dir` | The optional project overlay | Defaults to `crew-local`; need not exist |
 | `roles` | Enabled roles, space-separated | Required; each needs `agents/roles/<role>.md` in the crew or the overlay |
-| `skills.<role>` | Skills that role may use | Each must exist, and its header must name that role or `any` |
-| `skills.all` | Skills every enabled role may use | Same existence check; no owner match required |
 | `stack_notes` | Stack notes from `agents/skills/stacks/` | Each needs `agents/skills/stacks/<name>.md` |
 | `layout` | Optional: required top-level paths | Relative words only; listed paths must exist, and every top-level folder must be listed. Unset, an unlisted folder is a notice |
 | `model.all` | Optional: default model label | One word; never validated as a model name |
@@ -64,7 +87,8 @@ skill under the wrong role fails the `crew` check, naming the line.
 | `max_turns` | Agent turns per task | A number no greater than 40 |
 
 `roles` is required: a file with no roster describes no team, so it cannot be
-validated.
+validated. `skills.all` and `skills.<role>` are retired: a host that still has
+them gets a failure pointing at `skills.conf`.
 
 `crew_version` is a legacy key: the validator accepts and ignores it, so an old
 roster keeps parsing. New rosters are written without it.
@@ -83,11 +107,11 @@ half stays Documented ([`guardrails.md`](./guardrails.md) §7).
   ignored.
 - Values are space-separated words. `crew_dir`, `overlay_dir`, `model.all`,
   `model.<role>`, `max_attempts` and `max_turns` take one word; the rest take
-  lists.
+  lists. `skills.conf` takes one `<name>=on|off` per line.
 - An unknown key, duplicate key, or a line that is neither a comment nor
   `key=value` fails, naming the line — a typo cannot silently disable a check.
-- A value may not contain `://`, start with `/`, or contain `..`: the file
-  describes a team, not a location. Secrets are refused like anywhere else
+- A value may not contain `://`, start with `/`, or contain `..`: the files
+  describe a team, not a location. Secrets are refused like anywhere else
   ([`guardrails.md`](./guardrails.md) §3).
 - The same name in `overlay_dir` and `crew_dir` resolves to the overlay.
 - The format is read by bash and by `node` with no new dependency
@@ -95,8 +119,9 @@ half stays Documented ([`guardrails.md`](./guardrails.md) §7).
 
 ## Skill headers
 
-Every file in `agents/skills/*.md` opens with a block the validator reads, so it
-never parses prose:
+Every skill file in `agents/skills/<tier>/*.md` (tiers `core/`, `roles/`,
+`domains/`, or legacy flat `agents/skills/*.md`) opens with a block the validator
+reads, so it never parses prose:
 
 ```markdown
 <!-- crew-skill
@@ -105,20 +130,22 @@ stacks: any
 -->
 ```
 
-- `owner:` — one or more role names, space-separated, or `any`. A role may only
-  be configured with a skill that names it or says `any`.
+- `owner:` — one or more role names, space-separated, or `any`. The Captain
+  assigns an enabled skill only to a role its header names (or any role for
+  `any`).
 - `stacks:` — stack notes that apply, or `any`.
 
-A listed skill with no block, an empty or malformed line, or an owner that names
-neither the configured role nor `any` fails the `crew` check. The human catalog
-is `agents/skills/README.md`; the header is the part a script reads.
+A skill in `skills.conf` with no block, an empty or malformed `owner:`/`stacks:`
+line, or a missing file fails the `crew` check. The human
+catalog is `agents/skills/README.md`; the header is the part a script reads.
 
 ## Overlay
 
 `crew-local/` (or whatever `overlay_dir` names) mirrors the crew's relative
-paths: `agents/roles/<role>.md`, `agents/skills/<skill>.md`,
-`agents/skills/stacks/<name>.md`. It is optional and never edited *into* the crew
-folder, where the next pin move would replace the edit.
+paths: `agents/roles/<role>.md`, `agents/skills/<tier>/<skill>.md` (or legacy
+flat `agents/skills/<skill>.md`), `agents/skills/stacks/<name>.md`. It is
+optional and never edited *into* the crew folder, where the next pin move would
+replace the edit.
 
 `.crew/` at the project root is not config and not overlay: it is git-ignored
 task scratch, never read by this validator and never committed.
@@ -128,13 +155,15 @@ task scratch, never read by this validator and never committed.
 | Status | Meaning |
 | --- | --- |
 | `0` | The config is valid against this crew and overlay |
-| `1` | At least one problem; every message names `roster.conf:<line>` and quotes the line |
-| `3` | No config at all: reported `skipped` by `verify.sh`, never passed |
+| `1` | At least one problem; every message names `roster.conf:<line>` or `skills.conf:<line>` and quotes the line |
+| `3` | No `roster.conf` at all (or no `skills.conf` for `--print skills`): reported `skipped` by `verify.sh`, never passed |
+| `2` | `PROJECT_ROOT` is not a directory, or `--print` got an unknown key |
 
 `PROJECT_ROOT` decides which config is validated, so a host wrapper validates the
 host's roster while the crew's own checks still run against the crew repository.
 
 `./scripts/check-crew.sh --print <key>` prints one effective value (`crew_dir`,
-`overlay_dir`, `layout`, `roles`, …) and exits `0`, or exits `3` with no config.
-`check-docs.sh` and the host wrapper read the config this way, so it is parsed in
-exactly one place. An unknown key is exit `2`.
+`overlay_dir`, `layout`, `roles`, `skills`, `stack_notes`, `max_attempts`,
+`max_turns`, …) and exits `0`, or exits `3` with no config. `check-docs.sh` and the
+host wrapper read the config this way, so it is parsed in exactly one place. An
+unknown key is exit `2`.

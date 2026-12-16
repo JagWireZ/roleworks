@@ -11,6 +11,47 @@ of the template" in them as "a pinned crew folder"; the hire story is
 
 ## [Unreleased]
 
+The skill library grew from 10 to 76 skills and host skill management moved to
+its own toggle file. Hosts now enable or disable any available skill with one
+`<name>=on|off` line in `skills.conf`; `roster.conf` keeps roles, stack notes,
+layout, limits and model labels.
+
+**Breaking.** `roster.conf` no longer accepts `skills.all` or `skills.<role>`;
+the `crew` check fails on them and points at `skills.conf`. Existing hosts must
+create `skills.conf` from `agents/templates/skills.host.conf` (or run the
+installer, which writes it when absent) and move their enabled skills there.
+
+### Added
+
+- 66 new skills under `agents/skills/core/`, `roles/` and `domains/`, covering
+the Captain, Builder, Gauntlet, Inspector, Sentinel, Scribe, Scout and
+Dispatcher roles plus compliance/security domains (`hipaa`, `fedramp`, `soc2`,
+`pci-dss`, `gdpr`, `iso-27001`, `cis-controls`). All are `Draft` until a
+project runs them; catalog and defaults in `agents/skills/README.md`.
+- `skills.conf`: one line per available skill (`<name>=on|off`, missing is off),
+validated by `scripts/check-crew.sh`; `--print skills` returns the enabled
+list.
+- `agents/templates/skills.host.conf`: the default toggles `scripts/hire.sh`
+writes once and never overwrites. All core, role-craft and generic domain
+skills are on by default; the seven compliance regimes are off.
+- `docs/decisions/0013-skill-enable-toggles.md`.
+
+### Changed
+
+- `scripts/check-crew.sh` validates `roster.conf` and `skills.conf`, rejects
+legacy `skills.*` keys with a pointer to `skills.conf`, and names the file and
+line in every failure.
+- `scripts/hire.sh` writes five host-owned files: adds `skills.conf` and updates
+the roster, appended contract block and next-step output.
+- `agents/roles/captain.md`, `agents/prompts/task-brief.md`,
+`agents/templates/AGENTS.host.md` and the host-facing docs resolve skills from
+`skills.conf` toggles and the skill's `owner:` header.
+- `scripts/check-task.sh` excludes `skills.conf` from the task attribution gate,
+like the other installer-owned files.
+- `docs/context-budget.md` includes `skills.conf` in the Captain's set.
+- `tests` in `scripts/selftest.sh` cover the new toggles, missing/invalid/legacy
+config, and the installer's `skills.conf` output.
+
 The review loop now closes through the Captain. Builder and Gauntlet leave report
 files a fresh session can read, the Captain hands the change to Inspector after
 the build, and the Captain records the outcome — so a task can no longer end at

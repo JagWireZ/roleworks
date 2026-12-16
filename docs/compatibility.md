@@ -13,7 +13,7 @@ without a tag is invisible to a host. How a tag is gated and published:
 
 | Bump | May contain | What a host must do |
 | --- | --- | --- |
-| **Major** | A breaking change to the host contract: a renamed or removed `roster.conf` key, a changed default, a removed role or skill, a required new host-owned file, a renamed crew path | Read the upgrade notes and make the change with the pin move |
+| **Major** | A breaking change to the host contract: a renamed or removed `roster.conf` or `skills.conf` key, a changed default, a removed role or skill, a required new host-owned file, a renamed crew path | Read the upgrade notes and make the change with the pin move |
 | **Minor** | New roles, skills, stack notes, checks, docs and optional keys with safe defaults | Nothing, unless the changelog says a host-owned file needs a hand edit |
 | **Patch** | Fixes to messages, docs and checks that change no interface | Nothing |
 
@@ -21,11 +21,11 @@ without a tag is invisible to a host. How a tag is gated and published:
 changelog entry is then the authority. Every breaking change is marked
 **Breaking**.
 
-## What a minor may change in `roster.conf`
+## What a minor may change in `roster.conf` and `skills.conf`
 
-A minor may add a key with a default that preserves current behavior, add values
-a host can opt into, add checks and optional scanners, and change prose, messages
-and docs.
+A minor may add a key or skill toggle with a default that preserves current
+behavior, add values a host can opt into, add checks and optional scanners, and
+change prose, messages and docs.
 
 A minor may not rename or remove a key or change its meaning, change `crew_dir`
 or `overlay_dir` defaults, require a new host-owned file without saying so under
@@ -55,8 +55,9 @@ their binary is absent: `gitleaks` for secrets; `go-licenses`, `pip-licenses` or
 2. It keeps working for at least one minor release after that notice.
 3. It is removed in a major release, with an upgrade note naming the replacement.
 
-A path a host owns (`AGENTS.md`, `scripts/verify.sh`, `roster.conf`) is never
-removed this way: it is written once and belongs to the host. Only the crew's own
+A path a host owns (`AGENTS.md`, `scripts/verify.sh`, `roster.conf`,
+`skills.conf`) is never removed this way: it is written once and belongs to the
+host. Only the crew's own
 inputs and interfaces follow this policy.
 
 ## Support

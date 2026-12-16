@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# Validate a host's roster.conf against the crew folder and the overlay.
-# Schema, keys and every message this script can print: docs/crew-config.md.
+# Validate a host's roster.conf and skills.conf against the crew folder and the
+# overlay. Schema, keys and every message this script can print:
+# docs/crew-config.md.
 #
 # Exit status: 0 the config is valid; 1 at least one problem, each naming the
-# file and the offending line; 3 no config at all, which verify.sh counts as
-# skipped and never as a pass; 2 PROJECT_ROOT is not a directory.
+# file and the offending line; 3 no roster.conf at all (or no skills.conf for
+# --print skills), which verify.sh counts as skipped and never as a pass;
+# 2 PROJECT_ROOT is not a directory.
 #
 # usage: scripts/check-crew.sh [--print <key>]
 #
 #   --print KEY    print one effective value (crew_dir, overlay_dir, layout,
-#                  roles, stack_notes, max_attempts, max_turns) and exit 0, or
-#                  exit 3 with no config. Other
-#                  scripts read the config this way instead of growing their own
-#                  parser; an unknown key is exit 2.
+#                  roles, skills, stack_notes, max_attempts, max_turns) and exit
+#                  0, or exit 3 with no config. Other scripts read the config
+#                  this way instead of growing their own parser; an unknown key
+#                  is exit 2.
 #
 # Roots: PROJECT_ROOT (the environment variable wins, otherwise the parent of
 # this script's folder) is the host whose config is validated. The crew's roles,
@@ -74,10 +76,15 @@ fail=0
 # bad <line> <problem> [raw line] -- a problem tied to a parsed line.
 # With --print the file is read quietly: the caller wants one value, and the
 # `crew` check is what reports problems with the file as a whole.
+conf_name="roster.conf"
+
+# bad <line> <problem> [raw line] -- a problem tied to a parsed line.
+# With --print the file is read quietly: the caller wants one value, and the
+# `crew` check is what reports problems with the file as a whole.
 bad() {
   [ "$print_mode" -eq 0 ] || return 0
   fail=$((fail + 1))
-  printf '  FAIL: roster.conf:%s: %s' "$1" "$2"
+  printf '  FAIL: %s:%s: %s' "$conf_name" "$1" "$2"
   [ -n "${3:-}" ] && printf ' -- %s' "$3"
   printf '\n'
 }
@@ -86,7 +93,7 @@ bad() {
 problem() {
   [ "$print_mode" -eq 0 ] || return 0
   fail=$((fail + 1))
-  printf '  FAIL: roster.conf: %s\n' "$1"
+  printf '  FAIL: %s: %s\n' "$conf_name" "$1"
 }
 
 # at_line <line> <raw> <text> -- name the line when there is one, else the file.
@@ -135,7 +142,11 @@ line_max_attempts=""
 raw_max_attempts=""
 line_max_turns=""
 raw_max_turns=""
-skill_entries=""
+skills_config="$PROJECT_ROOT/skills.conf"
+skills_entries=""
+skills_enabled=""
+skills_missing=0
+seen_skills=" "
 seen_keys=" "
 
 lineno=0
@@ -175,8 +186,12 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     # Legacy: the tag is the version now, so an older host's key is accepted
     # and ignored instead of failing the check after an upgrade.
     crew_version) ;;
-    crew_dir | overlay_dir | roles | stack_notes | max_attempts | max_turns | layout | skills.all | skills.*) ;;
+    crew_dir | overlay_dir | roles | stack_notes | max_attempts | max_turns | layout) ;;
     model.all | model.*) ;;
+    skills.all | skills.*)
+      bad "$lineno" "skills are enabled in skills.conf, not roster.conf" "$raw"
+      continue
+      ;;
     *)
       bad "$lineno" "unknown key '$key'" "$raw"
       continue
@@ -279,11 +294,67 @@ while IFS= read -r raw || [ -n "$raw" ]; do
       line_max_turns="$lineno"
       raw_max_turns="$raw"
       ;;
-    skills.*)
-      skill_entries="${skill_entries}${key#skills.}"$'\x1f'"${value}"$'\x1f'"${lineno}"$'\x1f'"${raw}"$'\n'
-      ;;
   esac
 done <"$config"
+
+# skills.conf: one <skill>=on|off per line, separate from the roster so a host
+# can toggle available skills without editing role wiring. -------------------
+if [ ! -f "$skills_config" ]; then
+  skills_missing=1
+else
+  conf_name="skills.conf"
+  lineno=0
+  while IFS= read -r raw || [ -n "$raw" ]; do
+    lineno=$((lineno + 1))
+    line="$(trim "$raw")"
+    [ -n "$line" ] || continue
+    case "$line" in '#'*) continue ;; esac
+
+    case "$line" in
+      *=*) ;;
+      *)
+        bad "$lineno" "line is neither a comment nor key=value" "$raw"
+        continue
+        ;;
+    esac
+
+    key="$(trim "${line%%=*}")"
+    value="$(trim "${line#*=}")"
+
+    case "$key" in
+      '' | *[!a-z0-9-]*)
+        bad "$lineno" "malformed skill name '$key'" "$raw"
+        continue
+        ;;
+    esac
+
+    case " $seen_skills " in
+      *" $key "*)
+        bad "$lineno" "duplicate skill '$key'" "$raw"
+        continue
+        ;;
+    esac
+    seen_skills="$seen_skills$key "
+
+    case "$value" in
+      on | off) ;;
+      '')
+        bad "$lineno" "$key needs on or off" "$raw"
+        continue
+        ;;
+      *)
+        bad "$lineno" "$key must be on or off, got '$value'" "$raw"
+        continue
+        ;;
+    esac
+
+    if [ "$value" = "on" ]; then
+      skills_enabled="${skills_enabled:+$skills_enabled }$key"
+    fi
+    skills_entries="${skills_entries}${key}"$'\x1f'"${value}"$'\x1f'"${lineno}"$'\x1f'"${raw}"$'\n'
+  done <"$skills_config"
+  conf_name="roster.conf"
+fi
 
 # --print <key>: one effective value, so no caller grows a second parser. ------
 if [ "$print_mode" -eq 1 ]; then
@@ -292,6 +363,13 @@ if [ "$print_mode" -eq 1 ]; then
     overlay_dir) printf '%s\n' "$overlay_dir" ;;
     layout) printf '%s\n' "$layout" ;;
     roles) printf '%s\n' "$roles" ;;
+    skills)
+      if [ "$skills_missing" -eq 1 ]; then
+        printf 'no skills.conf at %s\n' "$skills_config" >&2
+        exit 3
+      fi
+      printf '%s\n' "$skills_enabled"
+      ;;
     stack_notes) printf '%s\n' "$stack_notes" ;;
     max_attempts) printf '%s\n' "$max_attempts" ;;
     max_turns) printf '%s\n' "$max_turns" ;;
@@ -306,6 +384,11 @@ fi
 # Required keys --------------------------------------------------------------
 [ -n "$roles" ] ||
   problem 'roles is required: a roster with no roles staffs nobody'
+if [ "$skills_missing" -eq 1 ]; then
+  conf_name="skills.conf"
+  problem "no skills.conf at $skills_config (required next to roster.conf; schema: docs/crew-config.md)"
+  conf_name="roster.conf"
+fi
 
 # Crew folder ----------------------------------------------------------------
 crew_root="$PROJECT_ROOT/$crew_dir"
@@ -358,72 +441,66 @@ if [ -n "$model_entries" ]; then
   done <<<"$model_entries"
 fi
 
-# Skills: existence, then the declared owner role ---------------------------
-skill_count=0
-if [ "$crew_present" -eq 1 ] && [ -n "$skill_entries" ]; then
-  while IFS=$'\x1f' read -r skill_role skill_value skill_line skill_raw; do
-    [ -n "$skill_role" ] || continue
-    if [ -z "$skill_value" ]; then
-      bad "$skill_line" "skills.$skill_role needs at least one skill" "$skill_raw"
-      continue
-    fi
-    if [ "$skill_role" != "all" ]; then
-      case " $roles " in
-        *" $skill_role "*) ;;
-        *)
-          bad "$skill_line" "skills.$skill_role names a role that 'roles' does not enable" "$skill_raw"
-          continue
-          ;;
-      esac
-    fi
-    for skill in $skill_value; do
-      skill_count=$((skill_count + 1))
-      skill_file=""
-      if [ -f "$PROJECT_ROOT/$overlay_dir/agents/skills/$skill.md" ]; then
-        skill_file="$PROJECT_ROOT/$overlay_dir/agents/skills/$skill.md"
-      elif [ -f "$crew_root/agents/skills/$skill.md" ]; then
-        skill_file="$crew_root/agents/skills/$skill.md"
-      fi
-      if [ -z "$skill_file" ]; then
-        bad "$skill_line" "skill '$skill' has no agents/skills/$skill.md and no overlay file" "$skill_raw"
-        continue
-      fi
-
-      block="$(sed -n '/<!-- crew-skill/,/-->/p' "$skill_file")"
-      if [ -z "$block" ]; then
-        bad "$skill_line" "skill '$skill' has no <!-- crew-skill --> header" "$skill_raw"
-        continue
-      fi
-      owner="$(printf '%s\n' "$block" |
-        sed -n 's/^[[:space:]]*owner[[:space:]]*:[[:space:]]*//p' | sed -n '1p')"
-      stacks="$(printf '%s\n' "$block" |
-        sed -n 's/^[[:space:]]*stacks[[:space:]]*:[[:space:]]*//p' | sed -n '1p')"
-      if [ -z "$owner" ]; then
-        bad "$skill_line" "skill '$skill' has no owner: line in its header" "$skill_raw"
-        continue
-      fi
-      case "$owner" in
-        *[!a-z0-9\ -]*)
-          bad "$skill_line" "skill '$skill' declares a malformed owner: '$owner'" "$skill_raw"
-          continue
-          ;;
-      esac
-      if [ -z "$stacks" ]; then
-        bad "$skill_line" "skill '$skill' has no stacks: line in its header" "$skill_raw"
-        continue
-      fi
-      if [ "$skill_role" != "all" ] && [ "$owner" != "any" ]; then
-        case " $owner " in
-          *" $skill_role "*) ;;
-          *)
-            bad "$skill_line" "skill '$skill' declares owner '$owner', but skills.$skill_role lists it" "$skill_raw"
-            continue
-            ;;
-        esac
+# Skills: existence, header, and enabled owner roles ------------------------
+conf_name="skills.conf"
+if [ "$crew_present" -eq 1 ] && [ -n "$skills_entries" ]; then
+  while IFS=$'\x1f' read -r skill_name skill_value skill_line skill_raw; do
+    [ -n "$skill_name" ] || continue
+    skill_file=""
+    # Skills live in tiers: core/, roles/ and domains/ under agents/skills/.
+    # A legacy flat agents/skills/<skill>.md is still accepted for existing
+    # hosts; the overlay wins over the crew folder in either layout.
+    for tier in core roles domains; do
+      if [ -f "$PROJECT_ROOT/$overlay_dir/agents/skills/$tier/$skill_name.md" ]; then
+        skill_file="$PROJECT_ROOT/$overlay_dir/agents/skills/$tier/$skill_name.md"
+        break
       fi
     done
-  done <<<"$skill_entries"
+    if [ -z "$skill_file" ] && [ -f "$PROJECT_ROOT/$overlay_dir/agents/skills/$skill_name.md" ]; then
+      skill_file="$PROJECT_ROOT/$overlay_dir/agents/skills/$skill_name.md"
+    fi
+    if [ -z "$skill_file" ]; then
+      for tier in core roles domains; do
+        if [ -f "$crew_root/agents/skills/$tier/$skill_name.md" ]; then
+          skill_file="$crew_root/agents/skills/$tier/$skill_name.md"
+          break
+        fi
+      done
+    fi
+    if [ -z "$skill_file" ] && [ -f "$crew_root/agents/skills/$skill_name.md" ]; then
+      skill_file="$crew_root/agents/skills/$skill_name.md"
+    fi
+    if [ -z "$skill_file" ]; then
+      bad "$skill_line" "skill '$skill_name' has no agents/skills/<tier>/$skill_name.md, no flat file and no overlay file" "$skill_raw"
+      continue
+    fi
+
+    block="$(sed -n '/<!-- crew-skill/,/-->/p' "$skill_file")"
+    if [ -z "$block" ]; then
+      bad "$skill_line" "skill '$skill_name' has no <!-- crew-skill --> header" "$skill_raw"
+      continue
+    fi
+    owner="$(printf '%s\n' "$block" |
+      sed -n 's/^[[:space:]]*owner[[:space:]]*:[[:space:]]*//p' | sed -n '1p')"
+    stacks="$(printf '%s\n' "$block" |
+      sed -n 's/^[[:space:]]*stacks[[:space:]]*:[[:space:]]*//p' | sed -n '1p')"
+    if [ -z "$owner" ]; then
+      bad "$skill_line" "skill '$skill_name' has no owner: line in its header" "$skill_raw"
+      continue
+    fi
+    case "$owner" in
+      *[!a-z0-9\ -]*)
+        bad "$skill_line" "skill '$skill_name' declares a malformed owner: '$owner'" "$skill_raw"
+        continue
+        ;;
+    esac
+    if [ -z "$stacks" ]; then
+      bad "$skill_line" "skill '$skill_name' has no stacks: line in its header" "$skill_raw"
+      continue
+    fi
+  done <<<"$skills_entries"
 fi
+conf_name="roster.conf"
 
 # Stack notes ---------------------------------------------------------------
 if [ "$crew_present" -eq 1 ] && [ -n "$stack_notes" ]; then
@@ -463,9 +540,9 @@ if [ -n "$max_turns" ]; then
 fi
 
 if [ "$fail" -ne 0 ]; then
-  printf 'crew: %d problem(s) in roster.conf.\n' "$fail"
+  printf 'crew: %d problem(s) in roster.conf and skills.conf.\n' "$fail"
   exit 1
 fi
 
-printf 'crew: roster.conf is valid (%s roles, %s skill reference(s), %s stack note(s)).\n' \
-  "$(count_words "$roles")" "$skill_count" "$(count_words "$stack_notes")"
+printf 'crew: roster.conf is valid (%s roles, %s enabled skill(s), %s stack note(s)); skills.conf is valid.\n' \
+  "$(count_words "$roles")" "$(count_words "$skills_enabled")" "$(count_words "$stack_notes")"

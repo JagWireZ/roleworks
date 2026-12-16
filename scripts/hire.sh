@@ -3,13 +3,14 @@
 #
 # It writes the host-owned files once and nothing else:
 #   roster.conf         the documented default roster
+#   skills.conf         the default skill toggles (on/off per available skill)
 #   .gitignore         one marked block that ignores task scratch
 #   scripts/verify.sh  the thin host wrapper
 #   AGENTS.md          the host contract when absent; a marked block appended to
 #                      an existing AGENTS.md otherwise
-# It never overwrites `roster.conf` or `scripts/verify.sh`, never creates the
-# optional overlay, never writes inside the crew folder, makes no commit and
-# needs no network.
+# It never overwrites `roster.conf`, `skills.conf` or `scripts/verify.sh`,
+# never creates the optional overlay, never writes inside the crew folder, makes
+# no commit and needs no network.
 #
 # It refuses a root it cannot hire correctly, instead of writing a half install:
 # a folder that is not a git worktree root, a crew folder that is not a direct
@@ -29,7 +30,7 @@ set -uo pipefail
 
 usage() {
   printf 'usage: %s [--dry-run]\n\n' "$0"
-  printf 'Writes roster.conf, .gitignore, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
+  printf 'Writes roster.conf, skills.conf, .gitignore, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
 }
 
 dry_run=0
@@ -71,7 +72,7 @@ if [ ! -f "$CREW_ROOT/CREW.md" ]; then
   exit 1
 fi
 templates="$CREW_ROOT/agents/templates"
-for file in "$templates/AGENTS.host.md" "$templates/verify.host.sh"; do
+for file in "$templates/AGENTS.host.md" "$templates/skills.host.conf" "$templates/verify.host.sh"; do
   if [ ! -f "$file" ]; then
     printf 'error: the crew is missing installer input: %s\n' "$file" >&2
     exit 1
@@ -155,14 +156,7 @@ overlay_dir=crew-local
 
 roles=$roles
 
-skills.all=handoff
-skills.captain=choose-stack
-skills.builder=add-feature fix-bug wire-verify
-skills.gauntlet=add-test fix-bug
-skills.inspector=review-diff
-skills.sentinel=audit-dependencies
-skills.scribe=record-decision
-skills.dispatcher=prepare-release
+# Skills are toggled in skills.conf, not here.
 
 max_attempts=3
 max_turns=40
@@ -181,6 +175,18 @@ EOF
       for role in $roles; do printf '# model.%s=\n' "$role"; done
     } >"$conf"
     require_written "$conf"
+  fi
+fi
+
+# skills.conf ----------------------------------------------------------------
+skills_conf="$PROJECT_ROOT/skills.conf"
+if [ -e "$skills_conf" ]; then
+  printf '  keep    skills.conf (exists; not overwritten)\n'
+else
+  printf '  write   skills.conf (default skill toggles)\n'
+  if [ "$dry_run" -eq 0 ]; then
+    sed -e "s|roleworks/|$crew_name/|g" "$templates/skills.host.conf" >"$skills_conf"
+    require_written "$skills_conf"
   fi
 fi
 
@@ -231,10 +237,11 @@ block() {
 ## Roleworks crew
 
 This project is staffed through the Roleworks crew in \`$crew_name/\`. Read
-\`AGENTS.md\` (this file) and \`roster.conf\` for the enabled roles and their
-skills, then \`$crew_name/docs/hiring.md\` for what the crew owns versus what this
-project owns. Never edit the crew folder: project-specific roles and skills go in
-\`crew-local/\` at the crew's relative paths, and are named in \`roster.conf\`.
+\`AGENTS.md\` (this file), \`roster.conf\` for the enabled roles and
+\`skills.conf\` for the enabled skills, then \`$crew_name/docs/hiring.md\` for what
+the crew owns versus what this project owns. Never edit the crew folder:
+project-specific roles and skills go in \`crew-local/\` at the crew's relative
+paths, and are named in \`roster.conf\` and toggled in \`skills.conf\`.
 <!-- roleworks:end -->
 EOF
 }
@@ -275,6 +282,6 @@ if [ -f "$validator" ]; then
   printf '\n'
 fi
 
-printf 'hired. Next: review roster.conf, rewrite the project parts of AGENTS.md,\n'
+printf 'hired. Next: review roster.conf and skills.conf, rewrite the project parts of AGENTS.md,\n'
 printf 'then run\n'
 printf '  ./scripts/verify.sh\n'

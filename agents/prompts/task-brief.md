@@ -16,7 +16,7 @@ gates are named below.
 ## State when this brief was written
 
 - Baseline: commit `<sha>`, `<clean | dirty>` tree.
-- Roster: `roster.conf` enables `<roles>`;
+- Roster: `roster.conf` enables `<roles>`, `skills.conf` enables `<skills>`;
   `./scripts/verify.sh --only crew` exits `<0, or the failure>`.
 - `<command>` currently `<what it does>` — quote the output, not a summary.
 - Relevant open decisions: `<decision record, or the blocking question>` — if one
@@ -24,10 +24,11 @@ gates are named below.
 
 ## Skills
 
-Resolved by the Captain from `roster.conf` before this brief was
-written: each enabled role's `skills.<role>` line plus `skills.all`, and the
-`stack_notes` entries, with the overlay (`overlay_dir`, default `crew-local/`)
-winning over the crew folder's copy. Load the skills named here:
+Resolved by the Captain from `roster.conf` and `skills.conf` before this brief
+was written: the skills toggled `on` in `skills.conf` whose `owner:` header
+names the role or says `any`, plus the `stack_notes` entries, with the overlay
+(`overlay_dir`, default `crew-local/`) winning over the crew folder's copy.
+Load the skills named here:
 
 | Role | Skills | Stack notes | Model |
 | --- | --- | --- | --- |

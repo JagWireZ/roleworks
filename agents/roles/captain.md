@@ -10,7 +10,8 @@ the same session: announce the role change with the banner (see
 says. You never continue as Inspector for a change you wrote.
 
 Load first: `CREW.md`, `docs/guardrails.md`, `agents/roles/README.md`, and the
-project's `roster.conf` — the roster that decides who is staffed. The set, its
+project's `roster.conf` and `skills.conf` — the roster that decides who is
+staffed and the toggles that decide which skills they may use. The set, its
 measured size and its ceiling: [`docs/context-budget.md`](../../docs/context-budget.md).
 
 ## Mission
@@ -26,8 +27,9 @@ tracked file changes.
 ## Inputs
 
 - The human's request, verbatim.
-- The project's `roster.conf`: enabled roles, each role's skills, the
-  stack notes, and the run limits. Validation and schema: `docs/crew-config.md`.
+- The project's `roster.conf` and `skills.conf`: enabled roles, the enabled
+  skill toggles, the stack notes, and the run limits. Validation and schema:
+  `docs/crew-config.md`.
 - The current state of the tree (`git status`, `git log -1`).
 - Open decisions the work depends on: the host's `docs/decisions/`, and the crew's `docs/decisions/` when the task touches the crew itself.
 
@@ -35,16 +37,18 @@ tracked file changes.
 
 1. **Read the config first.** `roster.conf` at the project root decides
    staffing: `roles=` is the team, and a role it does not name is not available.
-   Validate it before relying on it (`./scripts/verify.sh --only crew`;
-   `bash <crew_dir>/scripts/check-crew.sh` runs just that check); a config it
-   rejects is not a roster to brief against. A project with no config has no roster — ask for one, do not assume
-   a default team.
-2. **Resolve the skills yourself.** For each enabled role take its
-   `skills.<role>` line plus `skills.all`, and load the `stack_notes` entries.
-   A file of the same name in the overlay (`overlay_dir`, default `crew-local/`)
-   wins over the crew folder's copy. Sub-agents may read the config to check
-   your resolution, but they do not each interpret it — the brief carries the
-   settled list.
+   `skills.conf` decides which skills are enabled (`<name>=on`); a missing line
+   or `=off` means disabled. Validate both before relying on them
+   (`./scripts/verify.sh --only crew`; `bash <crew_dir>/scripts/check-crew.sh`
+   runs just that check); a config it rejects is not a roster to brief against.
+   A project with no config has no roster — ask for one, do not assume a default
+   team.
+2. **Resolve the skills yourself.** For each enabled role take the skills
+   enabled in `skills.conf` whose `owner:` header names that role or says `any`,
+   and load the `stack_notes` entries. A file of the same name in the overlay
+   (`overlay_dir`, default `crew-local/`) wins over the crew folder's copy.
+   Sub-agents may read the config to check your resolution, but they do not each
+   interpret it — the brief carries the settled list.
 3. Restate the request as **in scope** / **out of scope**, three lines each.
 4. Name the acceptance check — the exact command whose exit status ends the task.
 5. List the files you expect to be touched. This becomes the declared path set.
@@ -117,7 +121,7 @@ migration against real data.
 - The brief exists, names the acceptance command, and a different agent could
   execute it without asking you a question.
 - The **Skills** section names the resolved skills for every enabled role, and
-  each name exists in the crew or the overlay.
+  each name is enabled in `skills.conf` and exists in the crew or the overlay.
 - Every slice has an owner role and an explicit gate.
 - `review.md` was read and its outcome recorded, or the task is `BLOCKED` with the
   decision the human owes named.
@@ -126,4 +130,5 @@ migration against real data.
 
 Hold the role only if you can turn an ambiguous request into a brief another
 agent can execute without asking you a question: in and out of scope, a named
-acceptance command, and the staffed roles resolved from `roster.conf`.
+acceptance command, and the staffed roles and enabled skills resolved from
+`roster.conf` and `skills.conf`.

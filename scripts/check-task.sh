@@ -13,8 +13,8 @@
 # result done — not a determined one.
 #
 # Outside the gate: the crew folder, the overlay, `.crew/` scratch, and the
-# files the installer writes (`AGENTS.md`, `roster.conf`, `scripts/verify.sh`,
-# `.gitignore`, `.gitmodules`). Hiring and configuring the crew happens before
+# files the installer writes (`AGENTS.md`, `roster.conf`, `skills.conf`,
+# `scripts/verify.sh`, `.gitignore`, `.gitmodules`). Hiring and configuring the crew happens before
 # the first task and must not require a brief.
 #
 # A brief counts as open until its folder's `assembly.md` carries a Captain row
@@ -71,7 +71,7 @@ while IFS= read -r line; do
   esac
   case "$path" in
     .crew | .crew/* | "$crew_dir" | "$crew_dir"/* | "$overlay_dir" | "$overlay_dir"/*) continue ;;
-    AGENTS.md | roster.conf | scripts/verify.sh | .gitignore | .gitmodules) continue ;;
+    AGENTS.md | roster.conf | skills.conf | scripts/verify.sh | .gitignore | .gitmodules) continue ;;
   esac
   changed=$((changed + 1))
   if [ "$changed" -le 10 ]; then

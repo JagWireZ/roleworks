@@ -36,7 +36,8 @@ host's stack; each host owns its own `docs/architecture.md`.
 ```
 my-project/
 ├── AGENTS.md            # the contract agents load here
-├── roster.conf          # the roster: roles, skills, stack notes, limits
+├── roster.conf          # the roster: roles, stack notes, limits
+├── skills.conf          # skill toggles: <name>=on|off
 ├── scripts/
 │   └── verify.sh        # thin wrapper: set PROJECT_ROOT, exec the crew's verify
 ├── crew-local/          # optional overlay: project-specific roles and skills

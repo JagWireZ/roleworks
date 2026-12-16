@@ -154,8 +154,12 @@ requested and no next pass, is open. — *Documented. `check-handoff.sh` checks 
 report's shape; the closing row is not observable.*
 - **Skills are named** in the final report when used. — *Advisory*
 - **Roles come from the config.** `roles=` in `roster.conf` names the staffed
-  team. Sentinel sees every dependency, secret or configuration change when
-  enabled; Scribe, Scout and Dispatcher are invoked per task. — *Documented*
+  team, and `skills.conf` toggles which available skills they may use; a skill
+  is available only to roles its `owner:` header names or `any`. Sentinel sees
+  every dependency, secret or configuration change when enabled; Scribe, Scout
+  and Dispatcher are invoked per task. — *Documented. Skill files and headers are
+  checked by `scripts/check-crew.sh`; whether the Captain assigns only matching
+  skills is not observable.*
 - **The role floor holds:** an Inspector whenever a Builder is enabled. —
   *Enforced by `scripts/check-crew.sh`: `builder` with no `inspector` fails the
   `crew` check.*

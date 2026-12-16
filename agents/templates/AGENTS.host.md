@@ -6,8 +6,8 @@ crew; do not re-copy it on upgrade. In the crew repository it is installer input
 only; see `CREW.md` for the crew's own contract.
 
 This is the contract for any AI agent working in **<project>**, and the only
-contract loaded here. Read it first, then `roster.conf`, the task brief, and the
-crew's `docs/guardrails.md`.
+contract loaded here. Read it first, then `roster.conf`, `skills.conf`, the task
+brief, and the crew's `docs/guardrails.md`.
 
 The crew — roles, skills, workflows and the check scripts — lives in
 `roleworks/`, a pinned copy of Roleworks (a git submodule by
@@ -32,7 +32,8 @@ edit. What the crew owns versus what this project owns, and what to read first:
 ```
 <project>/
 ├── AGENTS.md              # this contract (start here)
-├── roster.conf            # the agent team: roles, skills, stack notes, limits
+├── roster.conf            # the agent team: roles, stack notes, limits
+├── skills.conf            # skill toggles: <name>=on|off (missing = off)
 ├── scripts/
 │   └── verify.sh          # thin wrapper: sets PROJECT_ROOT, runs the crew's verify
 └── roleworks/             # the crew: agents/, docs/, scripts/
@@ -104,9 +105,10 @@ itself a task: the Captain writes the brief first, naming `AGENTS.md`,
 ## Working as a team
 
 Agents are staffed by the roles enabled in `roster.conf`; the
-Captain reads that file, resolves each role's skills and names them in the
-task brief. An `inspector` is required whenever a `builder` is enabled, and the
-Inspector is never the author of the change under review.
+Captain reads that file and `skills.conf`, resolves each role's enabled skills
+and names them in the task brief. An `inspector` is required whenever a
+`builder` is enabled, and the Inspector is never the author of the change under
+review.
 
 ```
 Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Dispatcher

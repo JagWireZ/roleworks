@@ -34,17 +34,18 @@ bash roleworks/scripts/hire.sh
 `./scripts/verify.sh` is the documented form; `bash scripts/verify.sh` is the
 same command, for a copy that lost the executable bit.
 
-`hire.sh` writes four host-owned files and stops:
+`hire.sh` writes five host-owned files and stops:
 
 | File | What it is |
 | --- | --- |
 | `AGENTS.md` | The contract agents load, from `agents/templates/AGENTS.host.md` |
-| `roster.conf` | The roster ([schema](./crew-config.md)) |
+| `roster.conf` | The roster: roles, stack notes, layout, limits ([schema](./crew-config.md)) |
+| `skills.conf` | Skill toggles: `<name>=on|off` for each available skill ([schema](./crew-config.md)) |
 | `scripts/verify.sh` | Thin wrapper around the crew's gate |
 | `.gitignore` | One marked block that ignores task scratch (`.crew/`) |
 
-`roster.conf` and `scripts/verify.sh` are written only when absent and never
-overwritten; `AGENTS.md` is written when absent, or a marked block is appended to
+`roster.conf`, `skills.conf` and `scripts/verify.sh` are written only when absent
+and never overwritten; `AGENTS.md` is written when absent, or a marked block is appended to
 an existing one; `.gitignore` gets the block once. No commit, no network, no
 writes inside the crew folder. `--dry-run` prints the plan and writes nothing.
 
@@ -61,9 +62,9 @@ Every write is checked, so a read-only folder stops the run with exit `1`. When
 the crew ships `check-crew.sh`, the installer runs it at the end: a roster this
 crew cannot accept fails at the install, not in the first gate run.
 
-Commit `.gitmodules`, the `roleworks` gitlink, `scripts/verify.sh`, `AGENTS.md`
-and `roster.conf` together: a pin without the wrapper and the contract fails its
-first `verify.sh` run.
+Commit `.gitmodules`, the `roleworks` gitlink, `scripts/verify.sh`, `AGENTS.md`,
+`roster.conf` and `skills.conf` together: a pin without the wrapper and the
+contract fails its first `verify.sh` run.
 
 ### Without submodules
 
@@ -110,7 +111,8 @@ The canonical ownership table. Other pages summarize and link here.
 | Path | Owner | Rule |
 | --- | --- | --- |
 | `AGENTS.md` | you | The only contract an agent loads here. Rewrite the project-specific parts. |
-| `roster.conf` | you | The roster. Edit roles, skills, layout and limits ([schema](./crew-config.md)). |
+| `roster.conf` | you | The roster. Edit roles, stack notes, layout and limits ([schema](./crew-config.md)). |
+| `skills.conf` | you | The skill toggles. Set each available skill `<name>=on|off`; missing is off ([schema](./crew-config.md)). |
 | `scripts/verify.sh` | you | The wrapper. Keep it thin; your own checks go in `scripts/verify.d/`. |
 | `scripts/verify.d/` | you | Optional checks, one `*.sh` per check, name-ordered. Exit `3` when a tool is absent, never `0`. |
 | `roleworks/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
@@ -120,8 +122,9 @@ The canonical ownership table. Other pages summarize and link here.
 
 Prefer the overlay to editing the crew folder, including to "fix" a role or skill
 for your project: put the file in `crew-local/agents/roles/` or
-`crew-local/agents/skills/`, name it in `roster.conf`, and the overlay wins. If the
-crew itself is wrong, see [`contributing.md`](./contributing.md).
+`crew-local/agents/skills/` (same tier), name the role in `roster.conf` or toggle
+the skill in `skills.conf`, and the overlay wins. If the crew itself is wrong,
+see [`contributing.md`](./contributing.md).
 
 `docs/template-history/` is crew-internal history; a host never needs it, and it
 stays in place when the pin moves.
@@ -131,7 +134,7 @@ stays in place when the pin moves.
 | Question | File |
 | --- | --- |
 | What is this project, and what may an agent touch? | `AGENTS.md` (host root) |
-| Who is staffed, with which skills and limits? | `roster.conf` (host root) |
+| Who is staffed, with which skills and limits? | `roster.conf` and `skills.conf` (host root) |
 | What is our stack, and how do the pieces fit? | the host's `docs/architecture.md` |
 | What commands run the checks? | the host's `docs/` and build files |
 | How does my harness load the contract and pass the brief? | [`harness-interop.md`](./harness-interop.md) |
@@ -161,7 +164,7 @@ nothing about the app. `REQUIRE_TOOLING=1` does not catch it either — it requi
 some root check to run, not yours. Give the package its own
 `scripts/verify.d/my-app.sh` that runs its build, lint and tests, and confirm
 breaking it makes the gate fail. Details:
-[`wire-verify`](../agents/skills/wire-verify.md) § A package in a subfolder.
+[`wire-verify`](../agents/skills/roles/wire-verify.md) § A package in a subfolder.
 
 ## Upgrading
 
