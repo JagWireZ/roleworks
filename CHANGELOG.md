@@ -45,6 +45,15 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- Workstream 8 hardening: `agents/templates/CODEOWNERS.host` and opt-in
+  `scripts/check-ownership.sh` (`ownership` only when a host commits CODEOWNERS);
+  `agents/templates/REVIEW.host.md` and `review_by_risk=off|on` /
+  `high_risk_paths=` config keys; `scripts/check-handoff.sh` validates `## Findings`
+  `file:line` evidence and the five-nit cap; `scripts/stop-hook.sh` turns a
+  failing `verify.sh` into exit `2` feedback with the three-attempt cap while
+  leaving `verify.sh` exit codes unchanged. Harness recipes (deny rules,
+  sandbox/cloud, acceptance-test protection, stop hook) are documented in
+  `docs/harness-interop.md`.
 - `scripts/gen-guardrail-summary.sh` and a generated `## What is enforced`
   table in `README.md`, derived from `docs/guardrails.md`; `check-docs.sh` (and
   therefore `verify.sh` and the CI adapters) fails when the table is stale.

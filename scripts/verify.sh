@@ -312,6 +312,14 @@ if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-history.sh" ]; then
   run_check "history" bash "$SCRIPT_DIR/check-history.sh"
 fi
 
+# Ownership (host mode, opt-in): only when the host has a CODEOWNERS file.
+# Hosts without CODEOWNERS are not failed by default.
+if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-ownership.sh" ]; then
+  if [ -f "$PROJECT_ROOT/.github/CODEOWNERS" ] || [ -f "$PROJECT_ROOT/CODEOWNERS" ] || [ -f "$PROJECT_ROOT/docs/CODEOWNERS" ]; then
+    run_check "ownership" bash "$SCRIPT_DIR/check-ownership.sh"
+  fi
+fi
+
 # Task size (host mode): a brief marked Size: small must stay within
 # small_diff_limit= lines. No small brief is a pass; no scratch is skipped.
 if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-size.sh" ]; then

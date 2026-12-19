@@ -138,6 +138,9 @@ The canonical ownership table. Other pages summarize and link here.
 | `scripts/verify.sh` | you | The wrapper. Keep it thin; your own checks go in `scripts/verify.d/`. |
 | `scripts/verify.d/` | you | Optional checks, one `*.sh` per check, name-ordered. Exit `3` when a tool is absent, never `0`. |
 | `.github/workflows/verify.yml` or `.gitlab-ci.yml` | you | Optional CI adapter, copied by `hire.sh --with-ci` from the crew's `agents/templates/ci/`; never run from inside the crew folder. Pair it with the required check in [`branch-protection.md`](./branch-protection.md). |
+| `.github/CODEOWNERS` (or provider path) | you | Optional owner map from `agents/templates/CODEOWNERS.host` covering acceptance tests, `scripts/`, CI config, `roster.conf` and `AGENTS.md`. When present, `verify.sh` runs `scripts/check-ownership.sh` (`ownership`); hosts without it are not failed by default. |
+| `REVIEW.md` | you | Optional review policy from `agents/templates/REVIEW.host.md` (never auto-overwritten). Defines failure, file:line findings and the five-nit cap; used when `review_by_risk=on`. |
+| `tests/acceptance/` | you | Acceptance tests are written first and reviewed by a human; see the harness deny recipe in [`harness-interop.md`](./harness-interop.md). |
 | `roleworks/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
 | `crew-local/` | you | Optional overlay at crew-relative paths. A name in both resolves to the overlay. |
 | `.crew/` | you | Task scratch at the root, git-ignored by the block `hire.sh` writes and never committed: briefs, reports, closeout `report.md`, handoffs and the assembly log. Durable decisions go in `docs/decisions/`. |
@@ -189,7 +192,9 @@ stays in place when the pin moves.
    `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh --commit-msg`
    for the hook that adds `Crew-Task: <task-id>` from the single open brief.
    The pre-commit hook is a local convenience and can be bypassed with
-   `--no-verify`; the CI check is the real merge gate.
+   `--no-verify`; the CI check is the real merge gate. Optional harness recipes
+   (stop hook exit 2 feedback, deny rules for `.env`/resets/merges, sandbox and
+   acceptance-test protections) are in [`harness-interop.md`](./harness-interop.md).
 6. Set `product_paths=` in `roster.conf` (or pass `--product-paths` to
    `hire.sh`) to enable diff scope and the committed-history brief check
    (`history`), which starts in `require_task_trailer=warn` mode; `SCOPE_PATHS`

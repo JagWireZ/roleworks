@@ -273,6 +273,11 @@ max_turns=40
 # Task size: a brief marked Size: small must stay within this many changed lines.
 # small_diff_limit=200
 
+# Optional risk-scaled review: off is the default; high_risk_paths= has no
+# guessed default and adds a second fresh reviewer when on.
+# review_by_risk=off
+# high_risk_paths=
+
 # Commit history brief check: warn (first release), on (fail missing trailers)
 # or off. product_paths= lists the paths the check treats as product code; no
 # default is guessed, and SCOPE_PATHS overrides it per run.
@@ -432,6 +437,8 @@ if [ -z "$with_ci" ]; then
   printf '.github/workflows/verify.yml (or verify.gitlab-ci.yml to .gitlab-ci.yml), or re-run\n'
   printf 'with --with-ci github|gitlab. Then set branch protection (docs/branch-protection.md).\n'
 fi
+printf 'Optionally copy %s/agents/templates/CODEOWNERS.host to .github/CODEOWNERS and\n' "$crew_name"
+printf '%s/agents/templates/REVIEW.host.md to REVIEW.md (never auto-overwritten).\n' "$crew_name"
 printf 'Optionally install hooks: bash %s/scripts/install-hooks.sh (pre-commit) and\n' "$crew_name"
 printf 'bash %s/scripts/install-hooks.sh --commit-msg (adds Crew-Task from the open brief).\n' "$crew_name"
 if [ -z "$product_paths_arg" ]; then

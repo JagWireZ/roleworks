@@ -234,6 +234,82 @@ else
   no "guardrails: the summary generator ships"
 fi
 
+# Ownership and risk config (Workstream 8a/8c) ------------------------------
+if [ -f "$root/scripts/check-ownership.sh" ] && [ -f "$root/agents/templates/CODEOWNERS.host" ]; then
+  d="$work/ownership"
+  make_fixture "$d"
+  cp "$root/scripts/check-ownership.sh" "$d/scripts/"
+  mkdir -p "$d/.github"
+  cp "$root/agents/templates/CODEOWNERS.host" "$d/.github/CODEOWNERS"
+  out="$(cd "$d" && bash scripts/check-ownership.sh 2>&1)"
+  rc=$?
+  expect_exit "ownership: the template covers required paths" 0 "$rc" "$out"
+  printf '/scripts/ @org\n' >"$d/.github/CODEOWNERS"
+  out="$(cd "$d" && bash scripts/check-ownership.sh 2>&1)"
+  rc=$?
+  expect_exit "ownership: an incomplete CODEOWNERS fails" 1 "$rc" "$out"
+  expect_contains "ownership: the failure names a required path" \
+    'required path roster.conf' "$out"
+  rm -f "$d/.github/CODEOWNERS"
+  out="$(cd "$d" && bash scripts/check-ownership.sh 2>&1)"
+  rc=$?
+  expect_exit "ownership: an explicit run with no CODEOWNERS fails" 1 "$rc" "$out"
+else
+  no "ownership: check-ownership.sh and CODEOWNERS template ship"
+fi
+
+d="$work/risk-config"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/"
+mkdir -p "$d/roleworks/agents/roles"
+for role in captain builder inspector; do printf '# %s\n' "$role" >"$d/roleworks/agents/roles/$role.md"; done
+: >"$d/skills.conf"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\nreview_by_risk=on\nhigh_risk_paths=src/auth/\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
+rc=$?
+expect_exit "crew: review_by_risk and high_risk_paths validate" 0 "$rc" "$out"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\nreview_by_risk=maybe\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
+rc=$?
+expect_exit "crew: an invalid review_by_risk fails validation" 1 "$rc" "$out"
+
+# Stop hook: exit 2 feedback with the three-attempt cap (Workstream 8b) ------
+if [ -f "$root/scripts/stop-hook.sh" ]; then
+  d="$work/stop-hook"
+  make_fixture "$d"
+  cp "$root/scripts/stop-hook.sh" "$d/scripts/"
+  cat >"$d/scripts/fail-verify.sh" <<'STUB'
+#!/usr/bin/env bash
+printf 'stub verify failure\n'
+exit 1
+STUB
+  cat >"$d/scripts/ok-verify.sh" <<'STUB'
+#!/usr/bin/env bash
+exit 0
+STUB
+  out="$(cd "$d" && STOP_HOOK_STATE="$d/.crew/attempts" VERIFY_SH="$d/scripts/fail-verify.sh" bash scripts/stop-hook.sh 2>&1)"
+  rc=$?
+  expect_exit "stop-hook: first failure feeds back with exit 2" 2 "$rc" "$out"
+  expect_contains "stop-hook: the failure output is on stderr" 'stub verify failure' "$out"
+  out="$(cd "$d" && STOP_HOOK_STATE="$d/.crew/attempts" VERIFY_SH="$d/scripts/fail-verify.sh" bash scripts/stop-hook.sh 2>&1)"
+  rc=$?
+  expect_exit "stop-hook: second failure feeds back with exit 2" 2 "$rc" "$out"
+  out="$(cd "$d" && STOP_HOOK_STATE="$d/.crew/attempts" VERIFY_SH="$d/scripts/fail-verify.sh" bash scripts/stop-hook.sh 2>&1)"
+  rc=$?
+  expect_exit "stop-hook: third failure escalates and allows the stop" 0 "$rc" "$out"
+  expect_contains "stop-hook: escalation names the three-attempt cap" 'after 3 attempts' "$out"
+  if [ ! -e "$d/.crew/attempts" ]; then
+    ok "stop-hook: escalation clears the attempt counter"
+  else
+    no "stop-hook: escalation clears the attempt counter"
+  fi
+  out="$(cd "$d" && STOP_HOOK_STATE="$d/.crew/attempts" VERIFY_SH="$d/scripts/ok-verify.sh" bash scripts/stop-hook.sh 2>&1)"
+  rc=$?
+  expect_exit "stop-hook: a passing verify exits 0" 0 "$rc" "$out"
+else
+  no "stop-hook: scripts/stop-hook.sh ships"
+fi
+
 # Commit-history trailer check (Workstream 3) -------------------------------
 d="$work/hist-trailer"
 make_fixture "$d"
@@ -1450,6 +1526,56 @@ REPORT
   out="$(bash "$root/scripts/check-handoff.sh" "$d/sentinel-no-reason.md" 2>&1)"
   rc=$?
   expect_exit "handoff: a skipped row with no reason fails" 1 "$rc" "$out"
+
+  # Review Findings: file:line evidence and five-nit cap (Workstream 8c).
+  cat >"$d/review-bad-finding.md" <<'REPORT'
+# Review — t
+
+Verdict: PASS
+
+Command exit=0
+
+Not run: nothing
+
+Artifact: `.crew/tasks/t/review.md`
+
+## Findings
+
+1. src/app.ts — this finding has no line number
+REPORT
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/review-bad-finding.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: a finding without file:line fails" 1 "$rc" "$out"
+  expect_contains "handoff: the failure names the missing evidence" 'no file:line evidence' "$out"
+  sed 's|src/app.ts — this finding has no line number|src/app.ts:12 — fixed evidence|' \
+    "$d/review-bad-finding.md" >"$d/review-good-finding.md"
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/review-good-finding.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: a finding with file:line passes" 0 "$rc" "$out"
+  cat >"$d/review-many-nits.md" <<'REPORT'
+# Review — t
+
+Verdict: PASS
+
+Command exit=0
+
+Not run: nothing
+
+Artifact: `.crew/tasks/t/review.md`
+
+## Findings
+
+1. src/app.ts:1 — nit: one
+2. src/app.ts:2 — nit: two
+3. src/app.ts:3 — nit: three
+4. src/app.ts:4 — nit: four
+5. src/app.ts:5 — nit: five
+6. src/app.ts:6 — nit: six
+REPORT
+  out="$(bash "$root/scripts/check-handoff.sh" "$d/review-many-nits.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: more than five nits fails" 1 "$rc" "$out"
+  expect_contains "handoff: the nit cap failure names the cap" 'cap is five' "$out"
 else
   skipped "handoff slots (scripts/check-handoff.sh absent)"
 fi

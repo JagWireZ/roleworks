@@ -92,6 +92,7 @@ leave a rule labeled "enforced" after its check is removed.
   it, say so and verify that behavior directly. — *Documented*
 - **Unverified is stated as unverified.** A UI change not looked at is reported
   as not viewed. — *Documented*
+- **Review findings are evidenced and nits capped at five.** When a report has a `## Findings` section, each finding names `file:line` and at most five nits are allowed. — *Enforced by `scripts/check-handoff.sh`.*
 - **Reports state what a check establishes.** Every report carries an evidence
   table: `Check (what it establishes) | Status | Evidence | Coverage boundary`.
   Statuses are exactly `Passed`, `Failed` or `Skipped`; `Skipped` requires a
@@ -116,7 +117,7 @@ leave a rule labeled "enforced" after its check is removed.
 
 ### 5. Verification
 
-- **One entry point.** `./scripts/verify.sh` must pass before "done". — *Enforced*
+- **One entry point.** `./scripts/verify.sh` must pass before "done". Exit codes stay `0` pass (skips under `NOT PROVEN`), `1` fail, `2` usage; `scripts/stop-hook.sh` is the opt-in wrapper turning a failure into exit `2` feedback. — *Enforced*
 - **Any pipeline runs the same command:** checkout, then
   `bash ./scripts/verify.sh` at the host root, exit status is the gate. No
   discovery logic in YAML, no provider file in the crew. — *Documented*
@@ -209,6 +210,7 @@ leave a rule labeled "enforced" after its check is removed.
   are allow-listed; `PR_TITLE`/`PR_BODY_FILE` cover squash merges. — *Enforced in
   host mode by `scripts/check-history.sh` (`history`); the opt-in
   `commit-msg` hook adds the trailer only from the single open brief.*
+- **Protected paths need a listed owner when CODEOWNERS exists.** Coverage of acceptance tests, `scripts/`, CI config, `roster.conf` and `AGENTS.md`. — *Opt-in enforced by `scripts/check-ownership.sh` (`ownership`) when a host commits CODEOWNERS; hosts without it are not failed by default.*
 - **Inspector is not the author.** — *Documented. No command proves who wrote a
   change; the human gate is the enforcement.*
 - **Sentinel and Scout get fresh sessions.** Sentinel may never approve a change

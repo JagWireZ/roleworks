@@ -50,6 +50,44 @@ or forward authorship from it. The remaining gap is listed in
 | Scribe | May share with Builder; ownership explicit |
 | Dispatcher | Fresh enough for the release check; human gate |
 
+## Stop hook and exit codes (Claude Code recipe)
+
+`scripts/verify.sh` keeps its exit codes unchanged: `0` passed (including
+skipped checks reported under `NOT PROVEN:`), `1` failed, `2` usage/unknown
+`--only`. Host CI may depend on them.
+
+Claude Code's hooks documentation (checked 2026-12-19 at
+<https://code.claude.com/docs/en/hooks>) says a `Stop` hook that exits `2` blocks
+the stop and feeds stderr back to the agent; other harnesses need their own
+confirmation before using this recipe. `scripts/stop-hook.sh` is the sample
+wrapper: it runs `verify.sh`, and on failure prints the output to stderr and
+exits `2` for the first two attempts. On the third failure it escalates to
+stderr and exits `0` so the three-attempt cap stops the loop. A pass clears the
+counter (`.crew/stop-hook.attempts`, git-ignored). The hook is opt-in and never
+written into harness settings by the crew.
+
+## Harness recipes (optional)
+
+These are harness settings a host may configure; they are not crew scripts and
+the crew never claims they are enforced.
+
+- **Claude Code deny rules** (backs up guardrails §2–3): deny reads of `.env` and
+  secret files, `git reset --hard`, `git clean`, and merging pull requests in
+  permission settings. Deny rules are a backup to the human gates, not a
+  replacement.
+- **Sandbox and cloud settings** (backs up §2, §3, §8): fail closed when the
+  sandbox is unavailable, restrict network access, keep real secrets out of
+  agent environment variables, and set a spend limit. Dependency tests run
+  third-party code, so tool permissions alone do not protect secrets.
+- **Acceptance-test protection** (backs up §4, §7): deny agent edits to
+  `tests/acceptance/` so a change cannot make itself pass by rewriting its
+  acceptance test. The human owner reviews those tests first; CODEOWNERS adds
+  the ownership gate where the provider supports it.
+- **Stop hook** (backs up §5): run `scripts/stop-hook.sh` on `Stop` so a failing
+  `verify.sh` feeds back through exit `2` with the three-attempt cap.
+- **Pre-commit hook** (backs up §5): `scripts/install-hooks.sh` runs `verify.sh`
+  locally; `--no-verify` can bypass it, so CI remains the merge gate.
+
 ## Two paths for fresh-session roles
 
 **Sub-agent-capable path.** When the harness can start a fresh sub-agent or

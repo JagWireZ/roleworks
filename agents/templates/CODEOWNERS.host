@@ -1,0 +1,29 @@
+# CODEOWNERS template for a Roleworks host (Workstream 8a).
+#
+# Copy this file to `.github/CODEOWNERS` (GitHub), or adapt it for your
+# provider's CODEOWNERS location (`CODEOWNERS`, `docs/CODEOWNERS`). Replace
+# `@your-org/maintainers` with the human owner or team for each protected path.
+# Never commit it to the crew folder: CODEOWNERS is host-owned.
+#
+# Run `bash <crew_dir>/scripts/check-ownership.sh` after editing; `verify.sh`
+# runs the `ownership` check only when a CODEOWNERS file exists.
+
+# Default owner for the host repository.
+* @your-org/maintainers
+
+# Guardrails and check scripts: changes here need a human owner.
+/scripts/ @your-org/maintainers
+/scripts/verify.d/ @your-org/maintainers
+/roster.conf @your-org/maintainers
+/AGENTS.md @your-org/maintainers
+
+# CI configuration is protected too.
+/.github/ @your-org/maintainers
+/.gitlab-ci.yml @your-org/maintainers
+
+# Acceptance tests are written first and reviewed by a human; agents must not
+# edit them to make a change pass.
+/tests/acceptance/ @your-org/maintainers
+
+# Optional review policy template, once copied into the host.
+/REVIEW.md @your-org/maintainers

@@ -96,6 +96,41 @@ while IFS= read -r line || [ -n "$line" ]; do
     *) in_evidence=0 ;;
   esac
 done <"$file"
+# Findings evidence and nit cap (Workstream 8c): only when a `## Findings`
+# section exists, so older reports without one stay valid. Every finding needs
+# a file:line reference, and at most five nits are allowed.
+in_findings=0
+findings=0
+nits=0
+while IFS= read -r line || [ -n "$line" ]; do
+  if printf '%s' "$line" | grep -qE '^##[[:space:]]+Findings([[:space:]]|$)'; then
+    in_findings=1
+    continue
+  fi
+  if [ "$in_findings" -eq 1 ]; then
+    case "$line" in
+      '#'*) in_findings=0; continue ;;
+    esac
+    if printf '%s' "$line" | grep -qE '^[[:space:]]*([0-9]+[.)]|[-*])[[:space:]]+'; then
+      finding="$(printf '%s' "$line" | sed -E 's/^[[:space:]]*([0-9]+[.)]|[-*])[[:space:]]+//')"
+      if printf '%s' "$finding" | grep -qiE '^none\.?$'; then
+        continue
+      fi
+      findings=$((findings + 1))
+      if ! printf '%s' "$finding" | grep -qE '[A-Za-z0-9_./-]+:[0-9]+'; then
+        invalid=$((invalid + 1))
+        printf '  finding has no file:line evidence: %s\n' "$finding"
+      fi
+      if printf '%s' "$finding" | grep -qiE '(^|[^a-z])nit([^a-z]|$)'; then
+        nits=$((nits + 1))
+      fi
+    fi
+  fi
+done <"$file"
+if [ "$nits" -gt 5 ]; then
+  invalid=$((invalid + 1))
+  printf '  review has %d nits; the cap is five\n' "$nits"
+fi
 if [ "$invalid" -ne 0 ]; then
   missing=$((missing + 1))
 fi

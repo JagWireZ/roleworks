@@ -132,6 +132,8 @@ max_turns=""
 product_paths=""
 require_task_trailer=""
 small_diff_limit=""
+review_by_risk=""
+high_risk_paths=""
 line_crew_dir=""
 raw_crew_dir=""
 line_overlay_dir=""
@@ -192,6 +194,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     crew_version) ;;
     crew_dir | overlay_dir | roles | stack_notes | max_attempts | max_turns | layout) ;;
     product_paths | require_task_trailer | small_diff_limit) ;;
+    review_by_risk | high_risk_paths) ;;
     model.all | model.*) ;;
     skills.all | skills.*)
       bad "$lineno" "skills are enabled in skills.conf, not roster.conf" "$raw"
@@ -204,7 +207,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
   esac
 
   case "$key" in
-    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer | small_diff_limit)
+    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer | small_diff_limit | review_by_risk)
       case "$value" in
         '')
           bad "$lineno" "$key needs a value" "$raw"
@@ -308,6 +311,12 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     small_diff_limit)
       small_diff_limit="$value"
       ;;
+    review_by_risk)
+      review_by_risk="$value"
+      ;;
+    high_risk_paths)
+      high_risk_paths="$value"
+      ;;
   esac
 done <"$config"
 
@@ -390,6 +399,8 @@ if [ "$print_mode" -eq 1 ]; then
     product_paths) printf '%s\n' "$product_paths" ;;
     require_task_trailer) printf '%s\n' "${require_task_trailer:-warn}" ;;
     small_diff_limit) printf '%s\n' "${small_diff_limit:-200}" ;;
+    review_by_risk) printf '%s\n' "${review_by_risk:-off}" ;;
+    high_risk_paths) printf '%s\n' "$high_risk_paths" ;;
     *)
       printf 'error: --print takes a known key, got %s\n' "$print_key" >&2
       exit 2
@@ -568,6 +579,14 @@ if [ -n "$small_diff_limit" ]; then
   case "$small_diff_limit" in
     '' | *[!0-9]* | 0)
       bad "$lineno" "small_diff_limit must be a positive number, got '$small_diff_limit'" "$raw"
+      ;;
+  esac
+fi
+if [ -n "$review_by_risk" ]; then
+  case "$review_by_risk" in
+    on | off) ;;
+    *)
+      bad "$lineno" "review_by_risk must be on or off, got '$review_by_risk'" "$raw"
       ;;
   esac
 fi
