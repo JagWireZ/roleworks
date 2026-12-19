@@ -314,10 +314,10 @@ Accepted gaps, each naming who closes it:
 - License checking covers Node out of the box; Go, Python and Rust need their
   checker installed or report `skipped`. A polyglot project needs every checker.
 - Cost and rate limits (§8) are harness settings, not repository checks.
-- Diff scope is opt-in by design: with `SCOPE_PATHS` unset, no paths are checked.
-  The base defaults to the merge base with `origin/master`, and a clean tree at
-  the base fails loudly instead of passing vacuously. Crew infrastructure is
-  excluded and printed under `ignored:`.
+- Diff scope uses `SCOPE_PATHS` or `product_paths=`; with neither set host mode
+  prints a `SCOPE WARNING` and checks no paths. The base defaults to the merge
+  base with `origin/master`; a clean tree at the base fails loudly. Crew
+  infrastructure is excluded and printed under `ignored:`.
 - The task gate sees the working tree, not history or chat: a committed change
   with no brief passes in `check-task.sh` (the separate `history` check covers
   committed product changes once `product_paths=` is set), a clean CI checkout

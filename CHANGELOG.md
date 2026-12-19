@@ -45,6 +45,16 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- `scripts/gen-guardrail-summary.sh` and a generated `## What is enforced`
+  table in `README.md`, derived from `docs/guardrails.md`; `check-docs.sh` (and
+  therefore `verify.sh` and the CI adapters) fails when the table is stale.
+- Diff scope now falls back to `product_paths=` in `roster.conf` when
+  `SCOPE_PATHS` is unset, and host mode prints a loud `SCOPE WARNING` when
+  neither is set rather than guessing a default. `hire.sh --product-paths`
+  writes the value into a new `roster.conf`.
+- Supply-chain and platform notes: tag archive checksums and signature
+  verification in `docs/releasing.md`; Windows matrix/scanner limits and the
+  pending Python example stack recorded in `docs/compatibility.md`.
 - Release and stability docs: `README.md` and `docs/hiring.md` use the real
   repository URL with no `<repo-url>` placeholder; `docs/releasing.md` now has
   the GitHub Release step, signed-tag guidance and the release checklist;

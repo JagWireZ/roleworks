@@ -33,7 +33,11 @@ the Inspector cannot write.
 ## Session independence
 
 Fresh sessions are a protocol requirement, not something a command can prove.
-The report's `Session:` line is a declaration.
+The report's `Session:` line is a declaration. Harnesses that can sign or hash
+session metadata may add a `Session-Proof:` header beside `Session:`; it is
+recorded as a declaration too, and `check-handoff.sh` does not prove identity
+or forward authorship from it. The remaining gap is listed in
+[`guardrails.md`](./guardrails.md) and [`compatibility.md`](./compatibility.md).
 
 | Role | Session requirement |
 | --- | --- |

@@ -290,6 +290,14 @@ else
   printf '  no host contract at AGENTS.md; layout not checked\n'
 fi
 
+# Generated README guardrail summary ---------------------------------------
+section "guardrail summary"
+if [ "$mode" = "crew" ] && [ -f "$SCRIPT_DIR/gen-guardrail-summary.sh" ] && [ -f "$CREW_ROOT/README.md" ]; then
+  if ! out="$(PROJECT_ROOT="$CREW_ROOT" bash "$SCRIPT_DIR/gen-guardrail-summary.sh" --check 2>&1)"; then
+    bad "$out"
+  fi
+fi
+
 # Stale references ----------------------------------------------------------
 section "references"
 while IFS= read -r md; do
@@ -316,4 +324,4 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 
-printf 'docs (%s mode): links, decisions, catalogs, layout and references are consistent.\n' "$mode"
+printf 'docs (%s mode): links, decisions, catalogs, layout, guardrail summary and references are consistent.\n' "$mode"

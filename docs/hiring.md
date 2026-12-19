@@ -40,7 +40,9 @@ bash roleworks/scripts/hire.sh
 same command, for a copy that lost the executable bit.
 
 `hire.sh` writes five host-owned files by default and stops; optionally it writes
-one CI adapter file when `--with-ci` is passed:
+one CI adapter file when `--with-ci` is passed. `--crew minimal` selects the
+three-role preset and `--product-paths "src/ tests/"` records product paths when
+creating `roster.conf` (both opt-in; see [`minimum-crew.md`](./minimum-crew.md)):
 
 | File | What it is |
 | --- | --- |
@@ -186,9 +188,13 @@ stays in place when the pin moves.
    roleworks/scripts/install-hooks.sh` for the pre-commit `verify.sh` hook, and
    `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh --commit-msg`
    for the hook that adds `Crew-Task: <task-id>` from the single open brief.
-6. Set `product_paths=` in `roster.conf` to enable the committed-history brief
-   check (`history`), which starts in `require_task_trailer=warn` mode; see
-   [`guardrails.md`](./guardrails.md) §7.
+   The pre-commit hook is a local convenience and can be bypassed with
+   `--no-verify`; the CI check is the real merge gate.
+6. Set `product_paths=` in `roster.conf` (or pass `--product-paths` to
+   `hire.sh`) to enable diff scope and the committed-history brief check
+   (`history`), which starts in `require_task_trailer=warn` mode; `SCOPE_PATHS`
+   overrides it per run, and with neither set host mode prints a `SCOPE WARNING`
+   and does not guess a default. See [`guardrails.md`](./guardrails.md) §7.
 7. Add top-level folders as they appear, and set `layout=` when you want every
    one of them enforced ([schema](./crew-config.md)).
 

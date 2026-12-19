@@ -57,6 +57,17 @@ default unless `ALLOW_SKIPPED_SCANNERS=1` is set, and is marked **Breaking** in 
 changelog with the migration note
 ([`decisions/0017`](./decisions/0017-scanner-strictness-transition.md)).
 
+## Platform matrix and known gaps
+
+Linux x86_64 is the tested platform (the selftest and clean-host flows run
+here). Windows through Git Bash or WSL is expected to work for `verify.sh`, but
+a Windows CI matrix job is not yet enabled; `scripts/install-scanners.sh`
+supports Linux and macOS x86_64/arm64 only and refuses other platforms, so
+gitleaks must be installed separately on Windows. The skills library is proven
+on TypeScript/Node/Vitest; a second Python/pytest example stack is still pending
+the separate example repository (workstreams 6 and 7b). These are recorded gaps,
+not claimed passes.
+
 ## Deprecation
 
 1. It is listed under **Deprecated** in the changelog, with the replacement.

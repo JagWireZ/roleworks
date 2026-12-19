@@ -187,6 +187,53 @@ rc=$?
 expect_exit "scope: a configured crew folder and overlay are excluded" 0 "$rc" "$out"
 expect_contains "scope: the configured ignored path is named" 'mycrew/notes\.txt' "$out"
 
+# Scope from product_paths and loud SCOPE WARNING (Workstream 7b) -------------
+d="$work/scope-config"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/"
+mkdir -p "$d/src"
+printf 'roles=captain builder inspector\nproduct_paths=src/\n' >"$d/roster.conf"
+printf 'a\n' >"$d/src/a.txt"
+git -C "$d" add -A && git -C "$d" commit -qm base
+printf 'b\n' >"$d/src/b.txt"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only scope 2>&1)"
+rc=$?
+expect_exit "scope: product_paths= is used when SCOPE_PATHS is unset" 0 "$rc" "$out"
+expect_contains "scope: the output names product_paths as the source" \
+  'scope paths from product_paths' "$out"
+printf 'x\n' >"$d/outside.txt"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only scope 2>&1)"
+rc=$?
+expect_exit "scope: product_paths= still fails an outside file" 1 "$rc" "$out"
+
+d="$work/scope-warning"
+make_fixture "$d"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh 2>&1)"
+rc=$?
+expect_exit "scope: a host verify with no paths still passes" 0 "$rc" "$out"
+expect_contains "scope: host mode warns loudly when no paths are set" \
+  'SCOPE WARNING: no SCOPE_PATHS or product_paths=' "$out"
+
+# Generated README guardrail summary matches the registry --------------------
+if [ -f "$root/scripts/gen-guardrail-summary.sh" ]; then
+  gd="$work/guardrail-gen"
+  mkdir -p "$gd/scripts" "$gd/docs"
+  cp "$root/scripts/gen-guardrail-summary.sh" "$gd/scripts/"
+  cp "$root/docs/guardrails.md" "$gd/docs/"
+  cp "$root/README.md" "$gd/"
+  out="$(cd "$gd" && bash scripts/gen-guardrail-summary.sh --check 2>&1)"
+  rc=$?
+  expect_exit "guardrails: README summary matches the registry" 0 "$rc" "$out"
+  printf '\n- **Fresh unlisted rule.** — *Enforced by test.*\n' >>"$gd/docs/guardrails.md"
+  out="$(cd "$gd" && bash scripts/gen-guardrail-summary.sh --check 2>&1)"
+  rc=$?
+  expect_exit "guardrails: a stale README summary fails the check" 1 "$rc" "$out"
+  expect_contains "guardrails: the stale failure says to regenerate" \
+    'run scripts/gen-guardrail-summary.sh --write' "$out"
+else
+  no "guardrails: the summary generator ships"
+fi
+
 # Commit-history trailer check (Workstream 3) -------------------------------
 d="$work/hist-trailer"
 make_fixture "$d"
@@ -408,6 +455,25 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   out="$(cd "$dm2" && bash crew/scripts/hire.sh --crew tiny 2>&1)"
   rc=$?
   expect_exit "hire: an unknown --crew preset is a usage error" 2 "$rc" "$out"
+  dp="$work/hire-paths"
+  mkdir -p "$dp"
+  hire_fixture "$dp"
+  out="$(cd "$dp" && bash crew/scripts/hire.sh --product-paths 'src/ tests/' 2>&1)"
+  rc=$?
+  expect_exit "hire: --product-paths installs the roster" 0 "$rc" "$out"
+  expect_contains "hire: --product-paths writes product_paths uncommented" \
+    '^product_paths=src/ tests/$' "$(cat "$dp/roster.conf" 2>/dev/null)"
+  dp2="$work/hire-paths-bad"
+  mkdir -p "$dp2"
+  hire_fixture "$dp2"
+  out="$(cd "$dp2" && bash crew/scripts/hire.sh --product-paths '/etc' 2>&1)"
+  rc=$?
+  expect_exit "hire: an absolute --product-paths value is refused" 2 "$rc" "$out"
+  if [ ! -e "$dp2/roster.conf" ]; then
+    ok "hire: the refused product-paths run writes nothing"
+  else
+    no "hire: the refused product-paths run writes nothing"
+  fi
   out="$fresh_out"
   # The entry rule is the trigger: a plain request must start the crew, and no
   # session may ask the human which role to use.

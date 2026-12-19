@@ -25,7 +25,7 @@
 # it runs the crew's `check-crew.sh` when the crew ships it, so a roster this
 # crew cannot accept fails here, not in the first gate run.
 #
-# usage: scripts/hire.sh [--dry-run] [--with-ci github|gitlab]
+# usage: scripts/hire.sh [--dry-run] [--crew full|minimal] [--product-paths "PATHS"] [--with-ci github|gitlab]
 #
 # Roots: PROJECT_ROOT (the environment variable wins, otherwise the folder that
 # contains this crew) is the host being hired into. It must be a git worktree
@@ -35,14 +35,16 @@
 set -uo pipefail
 
 usage() {
-  printf 'usage: %s [--dry-run] [--crew full|minimal] [--with-ci github|gitlab]\n\n' "$0"
+  printf 'usage: %s [--dry-run] [--crew full|minimal] [--product-paths "PATHS"] [--with-ci github|gitlab]\n\n' "$0"
   printf 'Writes roster.conf, skills.conf, .gitignore, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
   printf 'With --crew minimal, writes roles=captain builder inspector (never the default).\n'
+  printf 'With --product-paths, writes product_paths= in roster.conf (no guessed default).\n'
   printf 'With --with-ci, also writes one CI adapter file from agents/templates/ci/.\n'
 }
 
 dry_run=0
 crew_kind="full"
+product_paths_arg=""
 with_ci=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -57,6 +59,15 @@ while [ "$#" -gt 0 ]; do
       ;;
     --crew=*)
       crew_kind="${1#--crew=}"
+      shift
+      ;;
+    --product-paths)
+      [ "$#" -ge 2 ] || { printf 'error: --product-paths needs a list of paths\n' >&2; exit 2; }
+      product_paths_arg="$2"
+      shift 2
+      ;;
+    --product-paths=*)
+      product_paths_arg="${1#--product-paths=}"
       shift
       ;;
     --with-ci)
@@ -93,6 +104,16 @@ case "$crew_kind" in
     exit 2
     ;;
 esac
+if [ -n "$product_paths_arg" ]; then
+  for word in $product_paths_arg; do
+    case "$word" in
+      *://* | /* | *..*)
+        printf 'error: --product-paths entries must be relative paths or globs, got %s\n' "$word" >&2
+        exit 2
+        ;;
+    esac
+  done
+fi
 
 # require_written <file> -- a write that produced nothing is a failed hire, not a
 # quiet success. Every write below ends with this.
@@ -221,6 +242,11 @@ printf 'hire: host %s\n' "$PROJECT_ROOT"
 if [ "$dry_run" -eq 1 ]; then
   printf 'dry run: nothing will be written\n'
 fi
+if [ -n "$product_paths_arg" ]; then
+  product_paths_line="product_paths=$product_paths_arg"
+else
+  product_paths_line="# product_paths="
+fi
 
 # roster.conf ----------------------------------------------------------------
 conf="$PROJECT_ROOT/roster.conf"
@@ -250,7 +276,7 @@ max_turns=40
 # Commit history brief check: warn (first release), on (fail missing trailers)
 # or off. product_paths= lists the paths the check treats as product code; no
 # default is guessed, and SCOPE_PATHS overrides it per run.
-# product_paths=
+$product_paths_line
 require_task_trailer=warn
 
 # Optional stack notes, from $crew_name/agents/skills/stacks/: node or python.
@@ -408,3 +434,7 @@ if [ -z "$with_ci" ]; then
 fi
 printf 'Optionally install hooks: bash %s/scripts/install-hooks.sh (pre-commit) and\n' "$crew_name"
 printf 'bash %s/scripts/install-hooks.sh --commit-msg (adds Crew-Task from the open brief).\n' "$crew_name"
+if [ -z "$product_paths_arg" ]; then
+  printf 'Set product_paths= in roster.conf (or pass --product-paths next time) to enable\n'
+  printf 'diff scope and the history trailer check without guessing a default.\n'
+fi

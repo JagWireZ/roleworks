@@ -65,6 +65,24 @@ publishes a release ([`guardrails.md`](./guardrails.md) §2).
 
 Record the release URL in the release commit or handoff so hosts can find it.
 
+## Supply chain: checksums and signature verification
+
+For each tag, publish a checksum with the GitHub Release so a host can verify
+the archive it downloads:
+
+```bash
+git archive --format=tar --prefix="roleworks-<version>/" <version> \
+  | sha256sum > "roleworks-<version>.tar.sha256"
+gh release upload <version> "roleworks-<version>.tar.sha256"
+```
+
+To verify a tag before checking it out: `git tag -v <version>` (a signed tag
+prints the signer; an unsigned tag prints `no signature found`, which is the
+pre-1.0 default) and `git rev-parse <version>^{commit}` compared with the checked
+commit. Verify a downloaded archive with `sha256sum -c
+roleworks-<version>.tar.sha256`. Existing tags are never rewritten to add
+signatures.
+
 ## Post-tag smoke test
 
 From a fresh clone, in a temporary directory:
@@ -91,8 +109,10 @@ a patch release; do not retag.
 - [ ] Clean-host install test on Linux and Windows (Git Bash or WSL).
 - [ ] Annotated tag created by the human owner (signed when a key exists); never
   moved or recreated.
-- [ ] GitHub Release published from the `CHANGELOG.md` entry against the tag.
-- [ ] Post-tag smoke test from a fresh clone of the published tag.
+- [ ] GitHub Release published from the `CHANGELOG.md` entry against the tag,
+  with the tag archive checksum attached.
+- [ ] Post-tag smoke test from a fresh clone of the published tag; tag signature
+  or checksum verification documented in the release notes.
 
 ## Stale pins
 

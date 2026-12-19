@@ -339,11 +339,26 @@ if [ "$CREW_MODE" = "crew" ] && [ -f "$SCRIPT_DIR/selftest.sh" ]; then
   run_check "selftest" bash "$SCRIPT_DIR/selftest.sh"
 fi
 
-# Diff scope (opt-in): SCOPE_PATHS is a space-separated list of allowed paths
-# or globs. Unset means nothing is checked; it is never called Enforced.
-if [ -n "${SCOPE_PATHS:-}" ]; then
-  read -r -a scope_paths <<<"$SCOPE_PATHS"
+# Diff scope: SCOPE_PATHS is the per-run override; product_paths= in
+# roster.conf is the configured fallback, read through the one parser. If
+# neither is set, host mode prints a loud SCOPE WARNING; never guess a default.
+scope_paths_value="${SCOPE_PATHS:-}"
+scope_from="SCOPE_PATHS"
+if [ -z "$scope_paths_value" ] && [ -f "$SCRIPT_DIR/check-crew.sh" ]; then
+  if value="$(PROJECT_ROOT="$PROJECT_ROOT" bash "$SCRIPT_DIR/check-crew.sh" --print product_paths 2>/dev/null)"; then
+    if [ -n "$value" ]; then
+      scope_paths_value="$value"
+      scope_from="product_paths in roster.conf"
+    fi
+  fi
+fi
+scope_warn_needed=0
+if [ -n "$scope_paths_value" ]; then
+  read -r -a scope_paths <<<"$scope_paths_value"
+  printf '\nscope paths from %s\n' "$scope_from"
   run_check "scope" bash "$SCRIPT_DIR/check-scope.sh" "${scope_paths[@]}"
+elif [ "$CREW_MODE" = "host" ] && [ "$list" -eq 0 ] && [ -z "$only" ]; then
+  scope_warn_needed=1
 fi
 
 if [ "$list" -eq 1 ]; then
@@ -403,6 +418,9 @@ if [ "$tooling" -eq 0 ] && [ "$ran" -eq 0 ]; then
   fi
   not_proven
   scanner_warning
+  if [ "$scope_warn_needed" -eq 1 ]; then
+    printf '\nSCOPE WARNING: no SCOPE_PATHS or product_paths= set; diff scope is not checked.\n'
+  fi
   scanner_summary
   exit 0
 fi
@@ -410,6 +428,9 @@ fi
 if [ "$failed" -ne 0 ]; then
   not_proven
   scanner_warning
+  if [ "$scope_warn_needed" -eq 1 ]; then
+    printf '\nSCOPE WARNING: no SCOPE_PATHS or product_paths= set; diff scope is not checked.\n'
+  fi
   scanner_summary
   printf '\npassed %d, skipped %d, failed %d.\n' "$((ran - failed))" "$skipped" "$failed"
   exit 1
@@ -417,6 +438,9 @@ fi
 
 not_proven
 scanner_warning
+if [ "$scope_warn_needed" -eq 1 ]; then
+  printf '\nSCOPE WARNING: no SCOPE_PATHS or product_paths= set; diff scope is not checked.\n'
+fi
 scanner_summary
 
 if [ "$skipped" -ne 0 ]; then
