@@ -70,7 +70,7 @@ make_fixture() {
   mkdir -p "$dir/scripts"
   cp "$root/scripts/verify.sh" "$root/scripts/check-licenses.sh" \
     "$root/scripts/check-scope.sh" "$root/scripts/check-secrets-history.sh" \
-    "$dir/scripts/"
+    "$root/scripts/check-history.sh" "$dir/scripts/"
   chmod +x "$dir/scripts/"*.sh
   git -C "$dir" init -q -b master
   git -C "$dir" config user.email selftest@example.invalid
@@ -186,6 +186,60 @@ rc=$?
 expect_exit "scope: a configured crew folder and overlay are excluded" 0 "$rc" "$out"
 expect_contains "scope: the configured ignored path is named" 'mycrew/notes\.txt' "$out"
 
+# Commit-history trailer check (Workstream 3) -------------------------------
+d="$work/hist-trailer"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/"
+mkdir -p "$d/src" "$d/docs"
+printf 'roles=captain builder inspector\nproduct_paths=src/\nrequire_task_trailer=on\n' >"$d/roster.conf"
+printf 'a\n' >"$d/src/a.txt"
+git -C "$d" add -A && git -C "$d" commit -qm base
+git -C "$d" branch -M master
+base_sha="$(git -C "$d" rev-parse HEAD)"
+printf 'b\n' >"$d/src/b.txt"
+git -C "$d" add -A && git -C "$d" commit -qm 'feat: no trailer'
+out="$(cd "$d" && bash scripts/check-history.sh --base "$base_sha" 2>&1)"
+rc=$?
+expect_exit "history: a product commit without a trailer fails in on mode" 1 "$rc" "$out"
+expect_contains "history: the missing-trailer failure names the commit" 'FAIL: commit .*touches product paths' "$out"
+out="$(cd "$d" && CREW_MODE=host HISTORY_BASE="$base_sha" bash scripts/verify.sh --only history 2>&1)"
+rc=$?
+expect_exit "history: verify wires the check and fails without a trailer" 1 "$rc" "$out"
+base_sha="$(git -C "$d" rev-parse HEAD)"
+printf 'c\n' >"$d/src/c.txt"
+git -C "$d" add -A && git -C "$d" commit -qm $'feat: with trailer\n\nCrew-Task: t1'
+out="$(cd "$d" && bash scripts/check-history.sh --base "$base_sha" 2>&1)"
+rc=$?
+expect_exit "history: a product commit with a trailer passes" 0 "$rc" "$out"
+printf 'doc\n' >"$d/docs/notes.md"
+git -C "$d" add -A && git -C "$d" commit -qm 'docs: notes only'
+out="$(cd "$d" && bash scripts/check-history.sh --base "$base_sha" 2>&1)"
+rc=$?
+expect_exit "history: a docs-only commit passes without a trailer" 0 "$rc" "$out"
+printf 'roles=captain builder inspector\nproduct_paths=src/\nrequire_task_trailer=warn\n' >"$d/roster.conf"
+printf 'd\n' >"$d/src/d.txt"
+git -C "$d" add -A && git -C "$d" commit -qm 'feat: warning only'
+out="$(cd "$d" && bash scripts/check-history.sh --base "$base_sha" 2>&1)"
+rc=$?
+expect_exit "history: warn mode passes a missing trailer" 0 "$rc" "$out"
+expect_contains "history: warn mode still reports the missing trailer" 'WARNING: commit' "$out"
+printf 'roles=captain builder inspector\nrequire_task_trailer=on\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-history.sh --base "$base_sha" 2>&1)"
+rc=$?
+expect_exit "history: no product_paths skips as NOT PROVEN" 3 "$rc" "$out"
+expect_contains "history: the skip says NOT PROVEN" 'NOT PROVEN' "$out"
+printf 'roles=captain builder inspector\nproduct_paths=src/\nrequire_task_trailer=on\n' >"$d/roster.conf"
+printf 'squash\n' >"$d/src/e.txt"
+git -C "$d" add -A && git -C "$d" commit -qm 'squash: body fallback'
+printf 'PR\n\nCrew-Task: t2\n' >"$work/pr-body.md"
+out="$(cd "$d" && PR_TITLE='squash: body fallback' PR_BODY_FILE="$work/pr-body.md" bash scripts/check-history.sh --base "$base_sha" 2>&1)"
+rc=$?
+expect_exit "history: PR title/body fallback passes a squash merge" 0 "$rc" "$out"
+printf 'roles=captain builder inspector\nrequire_task_trailer=bogus\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
+rc=$?
+expect_exit "crew: an invalid require_task_trailer fails validation" 1 "$rc" "$out"
+
 # License expressions -------------------------------------------------------
 if command -v node >/dev/null 2>&1; then
   license_case and-copyleft-first "MIT AND GPL-3.0" 1
@@ -235,6 +289,30 @@ JSON
   git -C "$d" commit -qm "bypass" --no-verify >/dev/null 2>&1
   rc=$?
   expect_exit "the hook remains bypassable on purpose" 0 "$rc"
+
+  # commit-msg hook (opt-in): adds the trailer only from the single open brief.
+  d="$work/commit-msg-hook"
+  make_fixture "$d"
+  cp "$root/scripts/install-hooks.sh" "$d/scripts/"
+  git -C "$d" add -A >/dev/null 2>&1
+  git -C "$d" commit -qm base >/dev/null 2>&1
+  (cd "$d" && bash scripts/install-hooks.sh --commit-msg >/dev/null 2>&1)
+  out="$(cd "$d" && bash scripts/install-hooks.sh --commit-msg 2>&1)"
+  rc=$?
+  expect_exit "commit-msg hook install is idempotent" 0 "$rc" "$out"
+  mkdir -p "$d/.crew/tasks/t1"
+  printf 'brief\n' >"$d/.crew/tasks/t1/brief.md"
+  printf 'x\n' >"$d/change.txt"
+  git -C "$d" add -A >/dev/null 2>&1
+  git -C "$d" commit -qm 'feat: with hook' >/dev/null 2>&1
+  msg="$(git -C "$d" log -1 --format=%B)"
+  expect_contains "commit-msg hook adds the open brief's task id" '^Crew-Task: t1$' "$msg"
+  rm -rf "$d/.crew/tasks/t1"
+  printf 'y\n' >"$d/change.txt"
+  git -C "$d" add -A >/dev/null 2>&1
+  git -C "$d" commit -qm 'feat: no open brief' >/dev/null 2>&1
+  msg="$(git -C "$d" log -1 --format=%B)"
+  expect_not_contains "commit-msg hook invents no task id without an open brief" 'Crew-Task:' "$msg"
 else
   skipped "pre-commit hook and check selection (npm or node not installed)"
 fi

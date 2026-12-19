@@ -202,6 +202,13 @@ leave a rule labeled "enforced" after its check is removed.
   `task` check: tracked product files that differ from HEAD need an open
   `.crew/tasks/*/brief.md`. A prompt that changes nothing, and whether a session
   actually routed it, are not observable; that part stays Documented.*
+- **Committed product changes carry their brief.** Commits in `BASE..HEAD`
+  touching product paths carry `Crew-Task: <task-id>`; paths come from
+  `product_paths=` or `SCOPE_PATHS` (unset skips as `NOT PROVEN:`), and
+  `require_task_trailer=warn|on|off` starts at `warn`. Docs-only and bot commits
+  are allow-listed; `PR_TITLE`/`PR_BODY_FILE` cover squash merges. — *Enforced in
+  host mode by `scripts/check-history.sh` (`history`); the opt-in
+  `commit-msg` hook adds the trailer only from the single open brief.*
 - **Inspector is not the author.** — *Documented. No command proves who wrote a
   change; the human gate is the enforcement.*
 - **Sentinel and Scout get fresh sessions.** Sentinel may never approve a change
@@ -312,9 +319,12 @@ Accepted gaps, each naming who closes it:
   the base fails loudly instead of passing vacuously. Crew infrastructure is
   excluded and printed under `ignored:`.
 - The task gate sees the working tree, not history or chat: a committed change
-  with no brief passes, a clean CI checkout has nothing to attribute, and a brief
-  written after the edit still counts. `check-task.sh` closes the common bypass,
-  not every one.
+  with no brief passes in `check-task.sh` (the separate `history` check covers
+  committed product changes once `product_paths=` is set), a clean CI checkout
+  has nothing to attribute, and a brief written after the edit still counts.
+- The history trailer check starts in warning mode (`require_task_trailer=warn`);
+  squash/rebase merges can drop trailers and rely on the PR title/body fallback or
+  on `product_paths=`/`SCOPE_PATHS` being set (unset skips as `NOT PROVEN:`).
 - Closeout is enforced locally when task scratch exists: `.crew/` is git-ignored,
   so a clone or CI checkout with no `.crew/tasks` reports `closeout` as skipped
   (exit `3`), never passed. Session freshness (Inspector, Sentinel, Scout) and

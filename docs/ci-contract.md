@@ -46,7 +46,8 @@ The only switches the crew reads:
 | `REQUIRE_TOOLING=1` | unset | A run with no project check, or no test check, fails |
 | `REQUIRE_SCANNERS=1` | unset | A skipped `secrets`, `secrets-history` or `licenses` scanner fails |
 | `SCOPE_PATHS="src/ tests/"` | unset | Runs the opt-in diff-scope check; unset means no path check |
-| `HISTORY_BASE=<rev>` | unset | Limits `secrets-history` to `<rev>..HEAD`; unset scans full history |
+| `HISTORY_BASE=<rev>` | unset | Base revision for `secrets-history` (`<rev>..HEAD`) and the `history` trailer check; defaults to the merge base with `origin/master` or `master` |
+| `PR_TITLE`, `PR_BODY_FILE` | unset | Squash-merge fallback for the `history` check: the PR title/body may carry `Crew-Task:` when commits lost the trailer |
 
 A green run that skipped checks prints them under `NOT PROVEN:` and exits `0`.
 Scanner checks additionally report `passed`, `failed` or `skipped (tool missing)`

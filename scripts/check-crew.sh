@@ -11,8 +11,9 @@
 # usage: scripts/check-crew.sh [--print <key>]
 #
 #   --print KEY    print one effective value (crew_dir, overlay_dir, layout,
-#                  roles, skills, stack_notes, max_attempts, max_turns) and exit
-#                  0, or exit 3 with no config. Other scripts read the config
+#                  roles, skills, stack_notes, max_attempts, max_turns,
+#                  product_paths, require_task_trailer) and exit 0, or exit 3
+#                  with no config. Other scripts read the config
 #                  this way instead of growing their own parser; an unknown key
 #                  is exit 2.
 #
@@ -128,6 +129,8 @@ model_entries=""
 stack_notes=""
 max_attempts=""
 max_turns=""
+product_paths=""
+require_task_trailer=""
 line_crew_dir=""
 raw_crew_dir=""
 line_overlay_dir=""
@@ -187,6 +190,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     # and ignored instead of failing the check after an upgrade.
     crew_version) ;;
     crew_dir | overlay_dir | roles | stack_notes | max_attempts | max_turns | layout) ;;
+    product_paths | require_task_trailer) ;;
     model.all | model.*) ;;
     skills.all | skills.*)
       bad "$lineno" "skills are enabled in skills.conf, not roster.conf" "$raw"
@@ -199,7 +203,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
   esac
 
   case "$key" in
-    crew_dir | overlay_dir | max_attempts | max_turns)
+    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer)
       case "$value" in
         '')
           bad "$lineno" "$key needs a value" "$raw"
@@ -294,6 +298,12 @@ while IFS= read -r raw || [ -n "$raw" ]; do
       line_max_turns="$lineno"
       raw_max_turns="$raw"
       ;;
+    product_paths)
+      product_paths="$value"
+      ;;
+    require_task_trailer)
+      require_task_trailer="$value"
+      ;;
   esac
 done <"$config"
 
@@ -373,6 +383,8 @@ if [ "$print_mode" -eq 1 ]; then
     stack_notes) printf '%s\n' "$stack_notes" ;;
     max_attempts) printf '%s\n' "$max_attempts" ;;
     max_turns) printf '%s\n' "$max_turns" ;;
+    product_paths) printf '%s\n' "$product_paths" ;;
+    require_task_trailer) printf '%s\n' "${require_task_trailer:-warn}" ;;
     *)
       printf 'error: --print takes a known key, got %s\n' "$print_key" >&2
       exit 2
@@ -535,6 +547,15 @@ if [ -n "$max_turns" ]; then
       if [ "$max_turns" -gt 40 ]; then
         bad "$line_max_turns" "max_turns $max_turns exceeds the guardrail ceiling of 40" "$raw_max_turns"
       fi
+      ;;
+  esac
+fi
+
+if [ -n "$require_task_trailer" ]; then
+  case "$require_task_trailer" in
+    warn | on | off) ;;
+    *)
+      bad "$lineno" "require_task_trailer must be warn, on or off, got '$require_task_trailer'" "$raw"
       ;;
   esac
 fi

@@ -222,6 +222,12 @@ roles=$roles
 max_attempts=3
 max_turns=40
 
+# Commit history brief check: warn (first release), on (fail missing trailers)
+# or off. product_paths= lists the paths the check treats as product code; no
+# default is guessed, and SCOPE_PATHS overrides it per run.
+# product_paths=
+require_task_trailer=warn
+
 # Optional stack notes, from $crew_name/agents/skills/stacks/: node or python.
 # stack_notes=
 
@@ -375,3 +381,5 @@ if [ -z "$with_ci" ]; then
   printf '.github/workflows/verify.yml (or verify.gitlab-ci.yml to .gitlab-ci.yml), or re-run\n'
   printf 'with --with-ci github|gitlab. Then set branch protection (docs/branch-protection.md).\n'
 fi
+printf 'Optionally install hooks: bash %s/scripts/install-hooks.sh (pre-commit) and\n' "$crew_name"
+printf 'bash %s/scripts/install-hooks.sh --commit-msg (adds Crew-Task from the open brief).\n' "$crew_name"

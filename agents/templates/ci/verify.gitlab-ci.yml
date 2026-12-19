@@ -16,11 +16,14 @@ verify:
     GIT_SUBMODULE_STRATEGY: recursive
     REQUIRE_TOOLING: '1'
     REQUIRE_SCANNERS: '1'
+    PR_TITLE: $CI_MERGE_REQUEST_TITLE
+    PR_BODY_FILE: /tmp/roleworks-pr-body.md
   before_script:
     - apt-get update -qq
     - apt-get install -y -qq --no-install-recommends bash git curl ca-certificates tar
     - |
       set -euo pipefail
+      printf '%s\n' "${CI_MERGE_REQUEST_DESCRIPTION:-}" > /tmp/roleworks-pr-body.md
       crew_dir="$(sed -n 's/^crew_dir=//p' roster.conf 2>/dev/null || true)"
       bash "${crew_dir:-roleworks}/scripts/install-scanners.sh" --dir /usr/local/bin
   script:

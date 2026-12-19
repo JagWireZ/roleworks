@@ -177,9 +177,14 @@ stays in place when the pin moves.
    `bash roleworks/scripts/install-scanners.sh` (run by you, never by
    `hire.sh`). A skipped scanner warns in this release and fails by default from
    the next minor unless `ALLOW_SKIPPED_SCANNERS=1` is set.
-5. Optionally install the pre-commit hook:
-   `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh`.
-6. Add top-level folders as they appear, and set `layout=` when you want every
+5. Optionally install hooks: `PROJECT_ROOT="$PWD" bash
+   roleworks/scripts/install-hooks.sh` for the pre-commit `verify.sh` hook, and
+   `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh --commit-msg`
+   for the hook that adds `Crew-Task: <task-id>` from the single open brief.
+6. Set `product_paths=` in `roster.conf` to enable the committed-history brief
+   check (`history`), which starts in `require_task_trailer=warn` mode; see
+   [`guardrails.md`](./guardrails.md) §7.
+7. Add top-level folders as they appear, and set `layout=` when you want every
    one of them enforced ([schema](./crew-config.md)).
 
 A package in a subfolder is the gap this leaves, and the most common first task

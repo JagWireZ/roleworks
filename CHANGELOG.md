@@ -45,6 +45,16 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- `scripts/check-history.sh` and the `history` check (host mode): commits in
+  `BASE..HEAD` touching product paths need a `Crew-Task: <task-id>` trailer,
+  with docs-only and dependency-bot commits allow-listed and a
+  `PR_TITLE`/`PR_BODY_FILE` squash-merge fallback. `product_paths=` and
+  `require_task_trailer=warn|on|off` were added to `roster.conf` (warn is the
+  default for this release; `SCOPE_PATHS` overrides `product_paths=` per run,
+  and unset skips with `NOT PROVEN:`). The CI adapters pass the PR title/body.
+- `scripts/install-hooks.sh --commit-msg`: opt-in hook that adds
+  `Crew-Task: <task-id>` only from the single open brief; it never invents an
+  id or commits.
 - `scripts/install-scanners.sh`: host-run installer for the supported scanners at
   pinned versions (gitleaks 8.30.1, checksum verified from the release checksum
   file, Linux/macOS x64/arm64). Supports `--dir` and `--dry-run`; never run by

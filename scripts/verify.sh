@@ -16,7 +16,8 @@
 # REQUIRE_SCANNERS=1 (a skipped secrets, licenses or secrets-history scan
 # fails; the default is a loud warning in this release and becomes strict in the
 # next minor release), SCOPE_PATHS (the opt-in diff-scope list), HISTORY_BASE
-# (optional revision for the history secret scan). The table and the contract:
+# (optional revision for the history secret scan), HISTORY_BASE and PR_TITLE /
+# PR_BODY_FILE (squash-merge trailer fallback). The table and the contract:
 # docs/ci-contract.md.
 #
 # Extension point: the host's own checks live in scripts/verify.d/*.sh and run
@@ -302,6 +303,13 @@ fi
 # host tasks, and its contract is CREW.md.
 if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-task.sh" ]; then
   run_check "task" bash "$SCRIPT_DIR/check-task.sh"
+fi
+
+# History attribution (host mode): commits in BASE..HEAD touching product_paths
+# need a Crew-Task: trailer. Missing product_paths or require_task_trailer=off
+# exits 3 (skipped, NOT PROVEN); the warn mode reports but passes.
+if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-history.sh" ]; then
+  run_check "history" bash "$SCRIPT_DIR/check-history.sh"
 fi
 
 # Closeout (host mode): a task with activity beyond the brief needs the Captain's
