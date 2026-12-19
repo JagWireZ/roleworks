@@ -173,9 +173,13 @@ stays in place when the pin moves.
 3. Copy a CI adapter (`bash roleworks/scripts/hire.sh --with-ci github|gitlab`,
    or copy one from `roleworks/agents/templates/ci/` by hand) and turn on the
    required check in [`branch-protection.md`](./branch-protection.md).
-4. Optionally install the pre-commit hook:
+4. Install the pinned scanner when you want the secret scans to run:
+   `bash roleworks/scripts/install-scanners.sh` (run by you, never by
+   `hire.sh`). A skipped scanner warns in this release and fails by default from
+   the next minor unless `ALLOW_SKIPPED_SCANNERS=1` is set.
+5. Optionally install the pre-commit hook:
    `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh`.
-5. Add top-level folders as they appear, and set `layout=` when you want every
+6. Add top-level folders as they appear, and set `layout=` when you want every
    one of them enforced ([schema](./crew-config.md)).
 
 A package in a subfolder is the gap this leaves, and the most common first task

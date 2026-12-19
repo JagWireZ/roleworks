@@ -64,10 +64,22 @@ leave a rule labeled "enforced" after its check is removed.
   by name in `.env.example`. — *Enforced by `.gitignore` for env files, and by
   the scanner for everything else*
 - **No real user data in fixtures, tests or logs.** — *Documented*
-- **Secret scanning.** gitleaks, preinstalled only; `skipped` when absent, never
-  `pass` ([`decisions/0002`](./decisions/0002-secret-scanning.md)). — *Enforced
-  when gitleaks is installed: `verify.sh` scans the working tree and fails on a
-  finding. History scanning is a separate release/CI step.*
+- **Secret scanning.** gitleaks, installed by the host with
+  `scripts/install-scanners.sh` at a pinned version and checksum; preinstalled
+  only at build time (`hire.sh` never installs it); `skipped (tool missing)` when
+  absent, never `pass` ([`decisions/0002`](./decisions/0002-secret-scanning.md),
+  [`decisions/0017`](./decisions/0017-scanner-strictness-transition.md)). —
+  *Enforced when gitleaks is installed and in CI, where the committed adapters
+  run `REQUIRE_SCANNERS=1`: `verify.sh` scans the working tree (`secrets`) and
+  git history (`secrets-history`) and fails on a finding. In this warning
+  release a missing scanner warns (`SCANNER WARNING`) without failing; from the
+  next minor release it fails by default unless `ALLOW_SKIPPED_SCANNERS=1` is
+  set. Running outside CI without the scanner installed is a known bypass.*
+- **History secret scan schedule.** `secrets-history` runs with full verify on
+  every pull request through the CI adapters; a large repository may run it
+  nightly instead with `./scripts/verify.sh --only secrets-history`. — *Enforced
+  as a scanner check when gitleaks is installed (same skip/warning rules as
+  `secrets`); the schedule itself is Documented.*
 
 ### 4. Truthfulness
 
@@ -116,8 +128,13 @@ leave a rule labeled "enforced" after its check is removed.
   *Enforced for the crew by `scripts/check-docs.sh`; opt-in for a host. A config
   may tighten this check, never weaken it.*
 - **A green run names what it did not prove.** Every skipped check is printed
-  under `NOT PROVEN:` before the summary. `REQUIRE_SCANNERS=1` turns a skipped
-  `secrets` or `licenses` scan into a failure. — *Enforced by `scripts/verify.sh`*
+  under `NOT PROVEN:` before the summary. Each scanner reports `passed`,
+  `failed` or `skipped (tool missing)` and a `scanners:` line counts them.
+  `REQUIRE_SCANNERS=1` turns a skipped `secrets`, `secrets-history` or `licenses`
+  scan into a failure; this warning release also prints `SCANNER WARNING` for a
+  skipped scanner, and the next minor makes that a failure by default unless
+  `ALLOW_SKIPPED_SCANNERS=1` is set. — *Enforced by `scripts/verify.sh`; the
+  strict-by-default step is announced in the plan and changelog.*
 - **Work in your own files, not in the crew folder.** The pinned folder is vendor
   content: an edit to a tracked file is replaced on the next pin move, while
   `crew-local/` survives it. — *Advisory: nothing checks it*
@@ -274,9 +291,13 @@ approval; moving a ceiling needs the human and a change to this registry.
 ## Gaps
 
 A green gate is not a proven one. A fresh crew checkout reports `secrets`,
-`licenses` and `crew` as `skipped`; a fresh host skips more. `verify.sh` prints
-those names under `NOT PROVEN:`, and `REQUIRE_SCANNERS=1` turns them into
-failures where the pipeline needs proof.
+`secrets-history`, `licenses` and `crew` as `skipped`; a fresh host skips more.
+`verify.sh` prints those names under `NOT PROVEN:` and a `SCANNER WARNING` in
+this warning release, and `REQUIRE_SCANNERS=1` turns them into failures where the
+pipeline needs proof. Run `scripts/install-scanners.sh` (host-run, never from
+`hire.sh`) to install the pinned scanner. The following minor uses strict
+scanner mode by default; `ALLOW_SKIPPED_SCANNERS=1` is the documented opt-out
+and prints the same `NOT PROVEN:` banner.
 
 Accepted gaps, each naming who closes it:
 

@@ -69,7 +69,8 @@ make_fixture() {
   local dir="$1"
   mkdir -p "$dir/scripts"
   cp "$root/scripts/verify.sh" "$root/scripts/check-licenses.sh" \
-    "$root/scripts/check-scope.sh" "$dir/scripts/"
+    "$root/scripts/check-scope.sh" "$root/scripts/check-secrets-history.sh" \
+    "$dir/scripts/"
   chmod +x "$dir/scripts/"*.sh
   git -C "$dir" init -q -b master
   git -C "$dir" config user.email selftest@example.invalid
@@ -485,6 +486,8 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     'actions/checkout@[0-9a-f]{40}' "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
   expect_contains "hire: the GitHub template runs verify with strict scanners" \
     "REQUIRE_SCANNERS: '1'" "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
+  expect_contains "hire: the GitHub template calls the scanner installer" \
+    'install-scanners\.sh' "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
   out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci github 2>&1)"
   rc=$?
   expect_exit "hire: a second --with-ci run is idempotent" 0 "$rc" "$out"
@@ -1057,10 +1060,110 @@ rc=$?
 expect_exit "gaps: a green run with skipped scanners still exits 0" 0 "$rc" "$out"
 expect_contains "gaps: the verdict names the secrets scan as not proven" 'NOT PROVEN:.*secrets' "$out"
 expect_contains "gaps: the verdict names the licenses scan as not proven" 'NOT PROVEN:.*licenses' "$out"
+expect_contains "gaps: a skipped scanner is reported as skipped (tool missing)" \
+  'skipped \(tool missing\)' "$out"
+expect_contains "gaps: the scanner summary counts passed, skipped and failed" \
+  'scanners: 0 passed, 3 skipped \(tool missing\), 0 failed\.' "$out"
+expect_contains "gaps: the warning names the skipped console scanner" \
+  'SCANNER WARNING:.*secrets-history' "$out"
+expect_contains "gaps: the warning names the next minor release" \
+  'next minor release' "$out"
 out="$(cd "$d" && PATH="$gap_bin" REQUIRE_SCANNERS=1 bash scripts/verify.sh 2>&1)"
 rc=$?
 expect_exit "gaps: REQUIRE_SCANNERS=1 fails a skipped scanner" 1 "$rc" "$out"
 expect_contains "gaps: the failure names the skipped scanner" 'secrets' "$out"
+expect_contains "gaps: REQUIRE_SCANNERS=1 fails a skipped history scanner" \
+  'secrets-history scanner could not run' "$out"
+
+# History secret scan --------------------------------------------------------
+if [ -f "$root/scripts/check-secrets-history.sh" ]; then
+  d="$work/history"
+  make_fixture "$d"
+  mkdir -p "$d/src"
+  printf 'x\n' >"$d/src/a.txt"
+  git -C "$d" add -A && git -C "$d" commit -qm base
+
+  find_bin="$work/bin-gitleaks-finding"
+  mkdir -p "$find_bin"
+  cat >"$find_bin/gitleaks" <<'STUB'
+#!/usr/bin/env bash
+if [ "$1" = "git" ] && [ "$2" = "--help" ]; then exit 0; fi
+if [ "$1" = "git" ]; then
+  printf 'gitleaks: secret found in history\n'
+  exit 1
+fi
+exit 0
+STUB
+  chmod +x "$find_bin/gitleaks"
+  clean_bin="$work/bin-gitleaks-clean"
+  mkdir -p "$clean_bin"
+  cat >"$clean_bin/gitleaks" <<'STUB'
+#!/usr/bin/env bash
+exit 0
+STUB
+  chmod +x "$clean_bin/gitleaks"
+
+  out="$(cd "$d" && PATH="$clean_bin:$PATH" bash scripts/check-secrets-history.sh 2>&1)"
+  rc=$?
+  expect_exit "history: a clean gitleaks run passes" 0 "$rc" "$out"
+  out="$(cd "$d" && PATH="$find_bin:$PATH" bash scripts/check-secrets-history.sh 2>&1)"
+  rc=$?
+  expect_exit "history: a gitleaks finding fails the history scan" 1 "$rc" "$out"
+  expect_contains "history: the finding is reported" 'secret found in history' "$out"
+  out="$(cd "$d" && PATH="$find_bin:$PATH" bash scripts/verify.sh --only secrets-history 2>&1)"
+  rc=$?
+  expect_exit "history: verify --only secrets-history fails on a finding" 1 "$rc" "$out"
+  expect_contains "history: verify reports the scanner as failed" '    failed' "$out"
+  expect_contains "history: the scanner summary counts the failure" \
+    'scanners: 0 passed, 0 skipped \(tool missing\), 1 failed\.' "$out"
+  out="$(cd "$d" && PATH="$gap_bin" bash scripts/check-secrets-history.sh 2>&1)"
+  rc=$?
+  expect_exit "history: missing gitleaks is skipped with exit 3" 3 "$rc" "$out"
+
+  nongit="$work/history-nongit"
+  mkdir -p "$nongit/scripts"
+  cp "$root/scripts/check-secrets-history.sh" "$nongit/scripts/"
+  out="$(cd "$nongit" && env -u PROJECT_ROOT -u CREW_MODE PATH="$clean_bin:$PATH" \
+    bash scripts/check-secrets-history.sh 2>&1)"
+  rc=$?
+  expect_exit "history: a non-git root is skipped with exit 3" 3 "$rc" "$out"
+  expect_contains "history: the non-git skip says why" 'not a git worktree' "$out"
+fi
+
+# Scanner installer ----------------------------------------------------------
+if [ -f "$root/scripts/install-scanners.sh" ]; then
+  d="$work/installers"
+  mkdir -p "$d/scripts"
+  cp "$root/scripts/install-scanners.sh" "$d/scripts/"
+  out="$(cd "$d" && bash scripts/install-scanners.sh --dry-run --dir "$d/tools" 2>&1)"
+  rc=$?
+  expect_exit "install-scanners: --dry-run succeeds" 0 "$rc" "$out"
+  expect_contains "install-scanners: dry run names the pinned version" 'gitleaks 8\.30\.1' "$out"
+  expect_contains "install-scanners: dry run names the target path" 'tools/gitleaks' "$out"
+  expect_contains "install-scanners: dry run names the checksum source" 'checksums\.txt' "$out"
+  if [ ! -e "$d/tools" ]; then
+    ok "install-scanners: --dry-run writes nothing"
+  else
+    no "install-scanners: --dry-run writes nothing"
+  fi
+  out="$(cd "$d" && bash scripts/install-scanners.sh --dir "$d/tools" --bogus 2>&1)"
+  rc=$?
+  expect_exit "install-scanners: an unknown argument is a usage error" 2 "$rc" "$out"
+  uname_bin="$work/bin-uname-plan9"
+  mkdir -p "$uname_bin"
+  printf '#!/usr/bin/env bash\necho Plan9\n' >"$uname_bin/uname"
+  chmod +x "$uname_bin/uname"
+  out="$(cd "$d" && PATH="$uname_bin:$PATH" bash scripts/install-scanners.sh --dir "$d/tools" 2>&1)"
+  rc=$?
+  expect_exit "install-scanners: an unsupported OS is refused" 1 "$rc" "$out"
+  expect_contains "install-scanners: the unsupported refusal says why" \
+    'unsupported operating system' "$out"
+  if [ ! -e "$d/tools" ]; then
+    ok "install-scanners: a refused install writes nothing"
+  else
+    no "install-scanners: a refused install writes nothing"
+  fi
+fi
 
 # Handoff slots --------------------------------------------------------------
 if [ -f "$root/scripts/check-handoff.sh" ]; then

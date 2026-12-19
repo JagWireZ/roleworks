@@ -26,6 +26,13 @@ incomplete. `check-scope.sh` excludes crew infrastructure and prints it under
 host-owned `AGENTS.md`, which the installer never overwrites. An existing host
 keeps the old wording until it edits the file by hand; see **Upgrade notes**.
 
+**Upcoming (next minor) — scanner strict default.** This release is the scanner
+warning release: a skipped `secrets`, `secrets-history` or `licenses` check still
+exits `0` and prints `SCANNER WARNING`. The next minor release makes skipped
+scanner checks fail by default; set `ALLOW_SKIPPED_SCANNERS=1` to opt out then,
+or set `REQUIRE_SCANNERS=1` (as the CI adapters do) to opt in now, and run
+`bash roleworks/scripts/install-scanners.sh` to install the pinned scanner.
+
 The skill library grew from 10 to 76 skills and host skill management moved to
 its own toggle file. Hosts now enable or disable any available skill with one
 `<name>=on|off` line in `skills.conf`; `roster.conf` keeps roles, stack notes,
@@ -38,13 +45,28 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- `scripts/install-scanners.sh`: host-run installer for the supported scanners at
+  pinned versions (gitleaks 8.30.1, checksum verified from the release checksum
+  file, Linux/macOS x64/arm64). Supports `--dir` and `--dry-run`; never run by
+  `hire.sh`, which still installs no tools.
+- `scripts/check-secrets-history.sh`: separate history secret scan
+  (`secrets-history`) over git history, with optional `HISTORY_BASE=<rev>`; runs
+  on every pull request through the CI adapters or nightly on large repositories
+  with `./scripts/verify.sh --only secrets-history`. Skips (exit `3`) when
+  gitleaks is absent or the root is not a git worktree.
+- Scanner state reporting in `scripts/verify.sh`: each scanner prints `passed`,
+  `failed` or `skipped (tool missing)`, and a final `scanners:` line counts them.
+  This warning release prints a `SCANNER WARNING` for skipped scanners while
+  still exiting `0`; `REQUIRE_SCANNERS=1` fails immediately and now also covers
+  `secrets-history`.
+- `docs/decisions/0017-scanner-strictness-transition.md`: the two-release
+  scanner strictness transition.
 - `agents/templates/ci/`: host-owned CI adapter templates — `verify.github.yml`,
   `verify.gitlab-ci.yml` and `verify.generic.sh` — that check out submodules and
-  full history, install pinned `gitleaks` with a checksum check and run
-  `verify.sh` with `REQUIRE_TOOLING=1` and `REQUIRE_SCANNERS=1`. They are never
-  run from the crew folder; this repository still ships no `.github/` or
-  `.gitlab-ci.yml`. Copy one by hand, or run `bash roleworks/scripts/hire.sh
-  --with-ci github|gitlab`.
+  full history, call `scripts/install-scanners.sh` and run `verify.sh` with
+  `REQUIRE_TOOLING=1` and `REQUIRE_SCANNERS=1`. They are never run from the crew
+  folder; this repository still ships no `.github/` or `.gitlab-ci.yml`. Copy
+  one by hand, or run `bash roleworks/scripts/hire.sh --with-ci github|gitlab`.
 - `scripts/hire.sh --with-ci github|gitlab`: opt-in flag that writes one CI
   adapter file (`.github/workflows/verify.yml` or `.gitlab-ci.yml`), lists the
   exact path under `--dry-run`, keeps an identical existing file with exit `0`
@@ -88,6 +110,12 @@ skills are on by default; the seven compliance regimes are off.
 
 ### Changed
 
+- `agents/templates/ci/` call `scripts/install-scanners.sh` instead of carrying
+  their own scanner download step; the pinned scanner version now lives in one
+  place.
+- `docs/guardrails.md`, `docs/ci-contract.md`, `docs/compatibility.md`,
+  `docs/branch-protection.md`, `docs/hiring.md`, `CREW.md` and the host contract
+  scaffold describe the scanner states, warning mode and history scan.
 - `scripts/check-scope.sh` resolves `crew_dir` and `overlay_dir` through
   `check-crew.sh --print` and excludes `.crew/`, the crew folder and the overlay
   from changed-path collection, matching `check-task.sh`; excluded paths are

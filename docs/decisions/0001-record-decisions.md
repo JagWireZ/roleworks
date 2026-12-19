@@ -24,6 +24,7 @@ Index:
 | 0014 | A task is not complete without a Captain closeout report | accepted |
 | 0015 | Fresh-session roles and the handoff fallback | accepted |
 | 0016 | Host-owned CI adapter templates         | accepted |
+| 0017 | Scanner strictness transition           | accepted |
 
 ## Template
 

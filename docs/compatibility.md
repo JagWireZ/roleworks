@@ -47,7 +47,15 @@ no config declares it, so there is no range syntax and no compatibility window:
 The checks need `bash`, `git` and standard POSIX tools on Linux x86_64. Windows
 needs Git Bash or WSL. Optional checks report `skipped` — never `pass` — when
 their binary is absent: `gitleaks` for secrets; `go-licenses`, `pip-licenses` or
-`cargo-deny` for non-Node licenses.
+`cargo-deny` for non-Node licenses. `scripts/install-scanners.sh` installs the
+pinned `gitleaks` when the host runs it (`hire.sh` never does).
+
+**Scanner strictness transition.** This minor is the warning release: a skipped
+scanner prints `SCANNER WARNING` and the run still exits `0`; set
+`REQUIRE_SCANNERS=1` to fail now. The next minor makes strict scanner mode the
+default unless `ALLOW_SKIPPED_SCANNERS=1` is set, and is marked **Breaking** in the
+changelog with the migration note
+([`decisions/0017`](./decisions/0017-scanner-strictness-transition.md)).
 
 ## Deprecation
 

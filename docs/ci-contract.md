@@ -44,10 +44,16 @@ The only switches the crew reads:
 | Switch | Default | Effect |
 | --- | --- | --- |
 | `REQUIRE_TOOLING=1` | unset | A run with no project check, or no test check, fails |
-| `REQUIRE_SCANNERS=1` | unset | A skipped `secrets` or `licenses` scanner fails |
+| `REQUIRE_SCANNERS=1` | unset | A skipped `secrets`, `secrets-history` or `licenses` scanner fails |
 | `SCOPE_PATHS="src/ tests/"` | unset | Runs the opt-in diff-scope check; unset means no path check |
+| `HISTORY_BASE=<rev>` | unset | Limits `secrets-history` to `<rev>..HEAD`; unset scans full history |
 
 A green run that skipped checks prints them under `NOT PROVEN:` and exits `0`.
+Scanner checks additionally report `passed`, `failed` or `skipped (tool missing)`
+and are counted on a final `scanners:` line. This warning release prints a
+`SCANNER WARNING` for skipped scanners and still exits `0`; the next minor makes
+skipped scanners fail by default unless `ALLOW_SKIPPED_SCANNERS=1` is set
+([`decisions/0017`](./decisions/0017-scanner-strictness-transition.md)).
 
 ## Extension point: `scripts/verify.d/`
 
@@ -78,11 +84,12 @@ Ready-to-copy adapters live under `agents/templates/ci/`:
 | `verify.gitlab-ci.yml` | `.gitlab-ci.yml` | GitLab CI |
 | `verify.generic.sh` | your runner's CI config or repo | any shell runner (Azure DevOps, CodeBuild, Jenkins, cron) |
 
-Each adapter checks out with full history and submodules, installs the pinned
-`gitleaks` with a checksum check, and runs the gate with `REQUIRE_TOOLING=1` and
-`REQUIRE_SCANNERS=1`. They are reference material only: the crew repository ships
-no `.github/` or `.gitlab-ci.yml`, and the templates are never executed from the
-crew folder ([`decisions/0016`](./decisions/0016-host-owned-ci-adapters.md)).
+Each adapter checks out with full history and submodules, calls the crew's
+`scripts/install-scanners.sh` (pinned gitleaks with a checksum check) and runs
+the gate with `REQUIRE_TOOLING=1` and `REQUIRE_SCANNERS=1`. They are reference
+material only: the crew repository ships no `.github/` or `.gitlab-ci.yml`, and
+the templates are never executed from the crew folder
+([`decisions/0016`](./decisions/0016-host-owned-ci-adapters.md)).
 
 Copy one by hand, or let the installer do it once:
 

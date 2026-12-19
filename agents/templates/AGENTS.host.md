@@ -61,9 +61,13 @@ bit. Use `./scripts/verify.sh` in docs and reports.
 
 It runs the crew's checks against this project and discovers the project's own
 tooling. Optional checks report `skipped` when they cannot run; a skip is never a
-pass, and the verdict prints each one under `NOT PROVEN:`. `REQUIRE_TOOLING=1`
-turns a run with no project check into a failure, `REQUIRE_SCANNERS=1` a skipped
-secrets or license scan; `--list` /
+pass, and the verdict prints each one under `NOT PROVEN:`. Scanner checks also
+print `passed`, `failed` or `skipped (tool missing)` and a `scanners:` count;
+`REQUIRE_TOOLING=1` turns a run with no project check into a failure,
+`REQUIRE_SCANNERS=1` a skipped secrets, secrets-history or license scan (this
+warning release warns without failing by default; strict is the default from the
+next minor unless `ALLOW_SKIPPED_SCANNERS=1` is set). Run
+`bash <crew>/scripts/install-scanners.sh` to install the pinned scanner. `--list` /
 `--only <check>` select checks. Add your own checks in `scripts/verify.d/`
 (name-ordered `*.sh`, exit 0 ok / 3 skipped / anything else failed); do not edit
 the wrapper.

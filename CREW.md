@@ -97,12 +97,17 @@ add `.github/`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `buildspec.yml` or a
 | Check closeout | `./scripts/check-closeout.sh [task]` |
 | Export a closeout report | `./scripts/export-report.sh <task>` |
 | Self-test | `./scripts/selftest.sh` |
+| Install scanners (host-run) | `./scripts/install-scanners.sh` |
 | Install git hook | `./scripts/install-hooks.sh` |
 | Hire into a host (dry run) | `PROJECT_ROOT=<host> ./scripts/hire.sh --dry-run` |
 
 Format, lint, typecheck and test commands are the **host's**. `REQUIRE_TOOLING=1`
 makes a run with no project check fail; `REQUIRE_SCANNERS=1` does the same for a
-skipped secrets or license scan. A toolchain the crew does not discover is
+skipped secrets, secrets-history or license scan (this warning release warns
+without failing by default; strict becomes the default next minor unless
+`ALLOW_SKIPPED_SCANNERS=1` is set). `scripts/install-scanners.sh` installs the
+pinned scanner when the host runs it; `hire.sh` never does. A toolchain the crew
+does not discover is
 registered in the host's `scripts/verify.d/*.sh` (name order, exit 0 ok / 3
 skipped / anything else failed), never by editing the wrapper.
 

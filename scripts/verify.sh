@@ -13,9 +13,11 @@
 # `NOT PROVEN:` so a green run cannot hide what it did not check.
 #
 # Environment switches: REQUIRE_TOOLING=1 (a run with no project check fails),
-# REQUIRE_SCANNERS=1 (a skipped secrets or licenses scan fails), SCOPE_PATHS
-# (the opt-in diff-scope list). The table
-# and the contract: docs/ci-contract.md.
+# REQUIRE_SCANNERS=1 (a skipped secrets, licenses or secrets-history scan
+# fails; the default is a loud warning in this release and becomes strict in the
+# next minor release), SCOPE_PATHS (the opt-in diff-scope list), HISTORY_BASE
+# (optional revision for the history secret scan). The table and the contract:
+# docs/ci-contract.md.
 #
 # Extension point: the host's own checks live in scripts/verify.d/*.sh and run
 # in name order (LC_ALL=C), each as its own check labelled `verify.d/<name>`
@@ -79,6 +81,10 @@ ran=0
 failed=0
 skipped=0
 skipped_names=""
+scanner_passed=0
+scanner_failed=0
+scanner_skipped=0
+scanner_skipped_names=""
 tooling=0
 tooling_tests=0
 is_project=0
@@ -128,40 +134,63 @@ matches_only() {
   return 1
 }
 
+is_scanner_label() {
+  case "$1" in
+    secrets | licenses | secrets-history) return 0 ;;
+  esac
+  return 1
+}
+
 run_check() {
-  local label="$1" rc
+  local label="$1" rc scanner=0
   shift
 
   if ! matches_only "$label"; then return 0; fi
   if [ "$list" -eq 1 ]; then printf '%s\n' "$label"; return 0; fi
+  if is_scanner_label "$label"; then scanner=1; fi
 
   printf '\n==> %s\n' "$label"
   "$@"
   rc=$?
   case "$rc" in
     0)
-      printf '    ok\n'
+      if [ "$scanner" -eq 1 ]; then
+        printf '    passed\n'
+        scanner_passed=$((scanner_passed + 1))
+      else
+        printf '    ok\n'
+      fi
       ran=$((ran + 1))
       ;;
     3)
       # A scanner that could not run is the gap a green pipeline hides. The
-      # switch turns that skip into a failure without touching the others.
-      if [ "${REQUIRE_SCANNERS:-0}" = "1" ]; then
-        case "$label" in
-          secrets | licenses)
-            printf '    FAILED (REQUIRE_SCANNERS=1: the %s scanner could not run)\n' "$label"
-            ran=$((ran + 1))
-            failed=$((failed + 1))
-            return 0
-            ;;
-        esac
+      # switch turns that skip into a failure without touching the others; the
+      # default in this release is a loud warning so hosts can prepare for the
+      # strict default in the next minor release.
+      if [ "$scanner" -eq 1 ] && [ "${REQUIRE_SCANNERS:-0}" = "1" ]; then
+        printf '    failed (REQUIRE_SCANNERS=1: the %s scanner could not run)\n' "$label"
+        ran=$((ran + 1))
+        failed=$((failed + 1))
+        scanner_failed=$((scanner_failed + 1))
+        return 0
       fi
-      printf '    skipped\n'
+      if [ "$scanner" -eq 1 ]; then
+        printf '    skipped (tool missing)\n'
+        scanner_skipped=$((scanner_skipped + 1))
+        scanner_skipped_names="${scanner_skipped_names:+$scanner_skipped_names, }$label"
+      else
+        printf '    skipped\n'
+      fi
       skipped=$((skipped + 1))
       skipped_names="${skipped_names:+$skipped_names, }$label"
       ;;
     *)
-      printf '    FAILED\n'
+      if [ "$scanner" -eq 1 ]; then
+        printf '    failed\n'
+        scanner_failed=$((scanner_failed + 1))
+      else
+        printf '    FAILED\n'
+      fi
       ran=$((ran + 1))
       failed=$((failed + 1))
       ;;
@@ -247,6 +276,13 @@ check_secrets() {
 }
 run_check "secrets" check_secrets
 
+# History secret scan: separate from the working-tree scan so a large repo can
+# run it on every pull request or nightly (`verify.sh --only secrets-history`).
+# Missing gitleaks or a non-git root exits 3, never 0.
+if [ -f "$SCRIPT_DIR/check-secrets-history.sh" ]; then
+  run_check "secrets-history" bash "$SCRIPT_DIR/check-secrets-history.sh"
+fi
+
 # Dependency licenses (docs/decisions/0003). Exit 3 from the checker means
 # nothing could be inspected, which is a skip.
 run_check "licenses" bash "$SCRIPT_DIR/check-licenses.sh"
@@ -313,6 +349,23 @@ not_proven() {
   printf '\nNOT PROVEN: %s\n' "$skipped_names"
 }
 
+# Warning-release behaviour (docs/decisions/0017): a skipped scanner still lets
+# this release pass, but the verdict says loudly what the next minor will make
+# strict and how to opt in early.
+scanner_warning() {
+  [ -n "$scanner_skipped_names" ] || return 0
+  printf '\nSCANNER WARNING: skipped in this release: %s.\n' "$scanner_skipped_names"
+  printf 'Scanner skips will fail by default in the next minor release. Run\n'
+  printf 'scripts/install-scanners.sh to install them, or set REQUIRE_SCANNERS=1 to\n'
+  printf 'fail now (ALLOW_SKIPPED_SCANNERS=1 will be the explicit opt-out then).\n'
+}
+
+scanner_summary() {
+  if [ $((scanner_passed + scanner_failed + scanner_skipped)) -eq 0 ]; then return 0; fi
+  printf 'scanners: %d passed, %d skipped (tool missing), %d failed.\n' \
+    "$scanner_passed" "$scanner_skipped" "$scanner_failed"
+}
+
 if [ "${REQUIRE_TOOLING:-0}" = "1" ]; then
   if [ "$tooling" -eq 0 ]; then
     printf '\nREQUIRE_TOOLING=1 but no project check ran.\n'
@@ -335,16 +388,22 @@ if [ "$tooling" -eq 0 ] && [ "$ran" -eq 0 ]; then
     printf 'skipped: %d (not a pass)\n' "$skipped"
   fi
   not_proven
+  scanner_warning
+  scanner_summary
   exit 0
 fi
 
 if [ "$failed" -ne 0 ]; then
   not_proven
+  scanner_warning
+  scanner_summary
   printf '\npassed %d, skipped %d, failed %d.\n' "$((ran - failed))" "$skipped" "$failed"
   exit 1
 fi
 
 not_proven
+scanner_warning
+scanner_summary
 
 if [ "$skipped" -ne 0 ]; then
   printf '\npassed %d, skipped %d, failed 0.\n' "$ran" "$skipped"

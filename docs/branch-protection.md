@@ -6,7 +6,9 @@ This page lists the settings to turn on after copying a CI adapter from
 `roleworks/agents/templates/ci/` (or running
 `bash roleworks/scripts/hire.sh --with-ci github|gitlab`).
 
-The contract a pipeline must meet is [`ci-contract.md`](./ci-contract.md).
+The contract a pipeline must meet is [`ci-contract.md`](./ci-contract.md). The
+adapters call `scripts/install-scanners.sh`, so the pinned scanner is present in
+CI even when it is absent locally.
 
 ## GitHub branch rules (`master`, or the host's default branch)
 
@@ -51,8 +53,10 @@ blocked. Use `agents/templates/ci/verify.generic.sh` as the runner step.
 
 - `verify.sh` exits non-zero on any failed check; the workflow never parses
   prose.
-- Skipped scanners fail in CI because the templates set `REQUIRE_SCANNERS=1`
-  (the scanner warning-to-strict rollout is tracked in
-  `tmp/improvement-plan.md` workstream 2).
+- Skipped scanners fail in CI because the templates set `REQUIRE_SCANNERS=1`.
+  Locally this warning release prints `SCANNER WARNING` for a skipped scanner
+  and still exits `0`; the next minor makes strict mode the default unless
+  `ALLOW_SKIPPED_SCANNERS=1` is set
+  ([`decisions/0017`](./decisions/0017-scanner-strictness-transition.md)).
 - A local pre-commit hook is opt-in and can be bypassed with `--no-verify`; only
   the branch policy is a real merge gate.
