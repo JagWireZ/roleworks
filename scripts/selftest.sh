@@ -71,7 +71,7 @@ make_fixture() {
   cp "$root/scripts/verify.sh" "$root/scripts/check-licenses.sh" \
     "$root/scripts/check-scope.sh" "$root/scripts/check-secrets-history.sh" \
     "$root/scripts/check-history.sh" "$root/scripts/check-size.sh" \
-    "$dir/scripts/"
+    "$root/scripts/check-delegation.sh" "$dir/scripts/"
   chmod +x "$dir/scripts/"*.sh
   git -C "$dir" init -q -b master
   git -C "$dir" config user.email selftest@example.invalid
@@ -309,6 +309,74 @@ STUB
 else
   no "stop-hook: scripts/stop-hook.sh ships"
 fi
+
+# Delegation check (Workstream 9) --------------------------------------------
+d="$work/delegation"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/"
+mkdir -p "$d/.crew/tasks/t" "$d/roleworks/agents/roles"
+for role in captain builder inspector; do printf '# %s\n' "$role" >"$d/roleworks/agents/roles/$role.md"; done
+: >"$d/skills.conf"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\ndelegate.builder=on\nmax_workers=3\n' >"$d/roster.conf"
+cat >"$d/.crew/tasks/t/build-report.md" <<'REPORT'
+# Build report — t
+
+## Workers
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+| w1 | src/a.ts | Passed | `npm test` — exit=0 |
+| w2 | src/b.ts | Passed | `npm test` — exit=0 |
+REPORT
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only delegation 2>&1)"
+rc=$?
+expect_exit "delegation: two workers on disjoint scopes pass" 0 "$rc" "$out"
+sed 's/| src\/b.ts |/| src\/a.ts |/' "$d/.crew/tasks/t/build-report.md" >"$d/.crew/tasks/t/overlap.md"
+mv "$d/.crew/tasks/t/overlap.md" "$d/.crew/tasks/t/build-report.md"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only delegation 2>&1)"
+rc=$?
+expect_exit "delegation: overlapping writer scopes fail" 1 "$rc" "$out"
+expect_contains "delegation: the overlap failure names the scopes" 'scopes overlap' "$out"
+sed 's/| w2 | src\/a.ts | Passed | `npm test` — exit=0 |/| w2 | src\/b.ts | Passed | - |/' \
+  "$d/.crew/tasks/t/build-report.md" >"$d/.crew/tasks/t/noev.md"
+mv "$d/.crew/tasks/t/noev.md" "$d/.crew/tasks/t/build-report.md"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only delegation 2>&1)"
+rc=$?
+expect_exit "delegation: a worker row with no evidence fails" 1 "$rc" "$out"
+expect_contains "delegation: the failure names the missing evidence" 'has no evidence' "$out"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\ndelegate.builder=off\n' >"$d/roster.conf"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only delegation 2>&1)"
+rc=$?
+expect_exit "delegation: worker rows with delegation off fail" 1 "$rc" "$out"
+expect_contains "delegation: the failure names delegate.builder off" 'delegate.builder is off' "$out"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\ndelegate.builder=on\n' >"$d/roster.conf"
+cat >"$d/.crew/tasks/t/report.md" <<'REPORT'
+# Report — t
+
+## Workers
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+| w1 | brief planning | Passed | exit=0 |
+REPORT
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only delegation 2>&1)"
+rc=$?
+expect_exit "delegation: Captain rows are rejected as ineligible" 1 "$rc" "$out"
+expect_contains "delegation: the Captain ineligibility is named" 'captain may not delegate' "$out"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\ndelegate.captain=on\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
+rc=$?
+expect_exit "crew: delegate.captain fails validation" 1 "$rc" "$out"
+printf 'crew_dir=roleworks\nroles=captain builder inspector\nmax_workers=4\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
+rc=$?
+expect_exit "crew: max_workers above 3 fails validation" 1 "$rc" "$out"
+expect_contains "crew: the max_workers failure names the ceiling" 'ceiling of 3' "$out"
+d="$work/delegation-skip"
+make_fixture "$d"
+out="$(cd "$d" && bash scripts/check-delegation.sh 2>&1)"
+rc=$?
+expect_exit "delegation: no scratch is skipped, not failed" 3 "$rc" "$out"
 
 # Commit-history trailer check (Workstream 3) -------------------------------
 d="$work/hist-trailer"

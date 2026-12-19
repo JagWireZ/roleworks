@@ -12,8 +12,9 @@
 #
 #   --print KEY    print one effective value (crew_dir, overlay_dir, layout,
 #                  roles, skills, stack_notes, max_attempts, max_turns,
-#                  product_paths, require_task_trailer) and exit 0, or exit 3
-#                  with no config. Other scripts read the config
+#                  product_paths, require_task_trailer, review_by_risk,
+#                  high_risk_paths, max_workers, delegate.<role>) and exit 0,
+#                  or exit 3 with no config. Other scripts read the config
 #                  this way instead of growing their own parser; an unknown key
 #                  is exit 2.
 #
@@ -134,6 +135,13 @@ require_task_trailer=""
 small_diff_limit=""
 review_by_risk=""
 high_risk_paths=""
+max_workers=""
+delegate_builder=""
+delegate_scout=""
+delegate_gauntlet=""
+delegate_inspector=""
+delegate_sentinel=""
+delegate_entries=""
 line_crew_dir=""
 raw_crew_dir=""
 line_overlay_dir=""
@@ -194,7 +202,8 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     crew_version) ;;
     crew_dir | overlay_dir | roles | stack_notes | max_attempts | max_turns | layout) ;;
     product_paths | require_task_trailer | small_diff_limit) ;;
-    review_by_risk | high_risk_paths) ;;
+    review_by_risk | high_risk_paths | max_workers) ;;
+    delegate.*) ;;
     model.all | model.*) ;;
     skills.all | skills.*)
       bad "$lineno" "skills are enabled in skills.conf, not roster.conf" "$raw"
@@ -207,7 +216,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
   esac
 
   case "$key" in
-    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer | small_diff_limit | review_by_risk)
+    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer | small_diff_limit | review_by_risk | max_workers | delegate.*)
       case "$value" in
         '')
           bad "$lineno" "$key needs a value" "$raw"
@@ -317,6 +326,20 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     high_risk_paths)
       high_risk_paths="$value"
       ;;
+    max_workers)
+      max_workers="$value"
+      ;;
+    delegate.*)
+      role="${key#delegate.}"
+      delegate_entries="${delegate_entries}${role}"$'\x1f'"${lineno}"$'\x1f'"${value}"$'\x1f'"${raw}"$'\n'
+      case "$role" in
+        builder) delegate_builder="$value" ;;
+        scout) delegate_scout="$value" ;;
+        gauntlet) delegate_gauntlet="$value" ;;
+        inspector) delegate_inspector="$value" ;;
+        sentinel) delegate_sentinel="$value" ;;
+      esac
+      ;;
   esac
 done <"$config"
 
@@ -401,6 +424,21 @@ if [ "$print_mode" -eq 1 ]; then
     small_diff_limit) printf '%s\n' "${small_diff_limit:-200}" ;;
     review_by_risk) printf '%s\n' "${review_by_risk:-off}" ;;
     high_risk_paths) printf '%s\n' "$high_risk_paths" ;;
+    max_workers) printf '%s\n' "${max_workers:-3}" ;;
+    delegate.*)
+      role="${print_key#delegate.}"
+      case "$role" in
+        builder) printf '%s\n' "${delegate_builder:-off}" ;;
+        scout) printf '%s\n' "${delegate_scout:-off}" ;;
+        gauntlet) printf '%s\n' "${delegate_gauntlet:-off}" ;;
+        inspector) printf '%s\n' "${delegate_inspector:-off}" ;;
+        sentinel) printf '%s\n' "${delegate_sentinel:-off}" ;;
+        *)
+          printf 'error: --print takes a known key, got %s\n' "$print_key" >&2
+          exit 2
+          ;;
+      esac
+      ;;
     *)
       printf 'error: --print takes a known key, got %s\n' "$print_key" >&2
       exit 2
@@ -589,6 +627,34 @@ if [ -n "$review_by_risk" ]; then
       bad "$lineno" "review_by_risk must be on or off, got '$review_by_risk'" "$raw"
       ;;
   esac
+fi
+if [ -n "$max_workers" ]; then
+  case "$max_workers" in
+    '' | *[!0-9]* | 0)
+      bad "$lineno" "max_workers must be a positive number (ceiling 3), got '$max_workers'" "$raw"
+      ;;
+    *)
+      if [ "$max_workers" -gt 3 ]; then
+        bad "$lineno" "max_workers $max_workers exceeds the guardrail ceiling of 3" "$raw"
+      fi
+      ;;
+  esac
+fi
+if [ -n "$delegate_entries" ]; then
+  while IFS=$'\x1f' read -r role dline dvalue draw; do
+    [ -n "$role" ] || continue
+    case "$role" in
+      builder | scout | gauntlet | inspector | sentinel) ;;
+      *)
+        bad "$dline" "delegate.$role is not allowed: only builder, scout, gauntlet, inspector and sentinel may delegate" "$draw"
+        continue
+        ;;
+    esac
+    case "$dvalue" in
+      on | off) ;;
+      *) bad "$dline" "delegate.$role must be on or off, got '$dvalue'" "$draw" ;;
+    esac
+  done <<<"$delegate_entries"
 fi
 
 if [ "$fail" -ne 0 ]; then

@@ -245,14 +245,14 @@ leave a rule labeled "enforced" after its check is removed.
   *Enforced locally when scratch exists by `scripts/check-closeout.sh` (closing
   row + report + review agreement); not provable from a clone.*
 - **Skills are named** in the final report when used. — *Advisory*
-- **Roles come from the config.** `roles=` in `roster.conf` names the staffed
-  team, and `skills.conf` toggles which available skills they may use; a skill
-  is available only to roles its `owner:` header names or `any`. The brief's
-  Assigned roles and Skills tables list only roles assigned to the task; Scout is
-  assigned by default for user-facing/UI/workflow/setup changes when enabled, and
-  Sentinel for dependency/secret/config/permission/trust-boundary changes. —
-  *Documented. Skill files and headers are checked by `scripts/check-crew.sh`;
-  whether the Captain assigns only matching roles/skills is not observable.*
+- **Roles come from the config.** `roles=` names the staffed team; `skills.conf`
+  toggles skills by `owner:` header. Brief tables list only assigned roles; Scout
+  defaults for user-facing/UI/workflow/setup changes, Sentinel for dependency/
+  secret/config/permission/trust-boundary changes. — *Documented. `scripts/check-crew.sh` checks
+  skill files/headers; whether the Captain assigns only matching skills is unobservable.*
+- **Delegation is opt-in and off by default.** Only builder, scout, gauntlet,
+  inspector and sentinel may delegate, capped at `max_workers` (3), with disjoint
+  writer scopes and worker evidence; Captain/Dispatcher may not. — *Enforced by `scripts/check-delegation.sh`; worker identity/freshness stay Documented.*
 - **The role floor holds:** an Inspector whenever a Builder is enabled. —
   *Enforced by `scripts/check-crew.sh`: `builder` with no `inspector` fails the
   `crew` check.*

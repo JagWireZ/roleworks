@@ -326,6 +326,12 @@ if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-size.sh" ]; then
   run_check "size" bash "$SCRIPT_DIR/check-size.sh"
 fi
 
+# Delegation (host mode): Workers tables in task reports must match the
+# delegate.<role> switches, caps, disjoint writer scopes and evidence rule.
+if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-delegation.sh" ]; then
+  run_check "delegation" bash "$SCRIPT_DIR/check-delegation.sh"
+fi
+
 # Closeout (host mode): a task with activity beyond the brief needs the Captain's
 # closing row and report.md, no pending handoffs, and a matching export when
 # docs/reports/ exists. No task scratch at all is a skip (exit 3), never a pass.

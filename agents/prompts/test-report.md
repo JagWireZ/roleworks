@@ -45,6 +45,13 @@ number you did not read from a command run in this task.>
 
 Not run: <the check you skipped and why, or "nothing">
 
+## Workers
+
+Workers: none
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+
 ## Artifact
 
 Artifact: `.crew/tasks/<task>/test-report.md`

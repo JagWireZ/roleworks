@@ -45,6 +45,13 @@ and is never a pass. A scanner that is unavailable is `Not run:`, never passed.
 Not run: <<the scanner or check you could not run and why — name gitleaks when
 absent — or "nothing">>
 
+## Workers
+
+Workers: none
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+
 ## Artifact
 
 Artifact: `.crew/tasks/<task>/sentinel-report.md`

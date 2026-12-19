@@ -63,6 +63,13 @@ when Ready.>
 
 Not run: <the journey or check you did not attempt and why, or "nothing">
 
+## Workers
+
+Workers: none
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+
 ## Artifact
 
 Artifact: `.crew/tasks/<task>/acceptance-report.md`

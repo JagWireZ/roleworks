@@ -41,4 +41,11 @@ Not run: <what was not checked and why>
 - Allow-list change: <none | what changed and who approved it>.
 - Rerun: `<command>` — exit=0 on the final state.
 
+## Workers
+
+Workers: none
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+
 Artifact: `.crew/tasks/<task>/handoff.md`

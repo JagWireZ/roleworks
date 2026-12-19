@@ -57,6 +57,13 @@ One line per command, with the exit status in the checked shape:
 
 Not run: <the check you skipped and why, or "nothing">
 
+## Workers
+
+Workers: none
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+
 ## Artifact
 
 Artifact: `.crew/tasks/<task>/build-report.md`

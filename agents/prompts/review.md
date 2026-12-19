@@ -57,6 +57,13 @@ Ordered by severity; each names the file and line and what breaks.
 
 Not run: <the check you skipped and why, or "nothing">
 
+## Workers
+
+Workers: none
+
+| Worker | Scope | Status | Evidence |
+| --- | --- | --- | --- |
+
 ## Artifact
 
 Artifact: `.crew/tasks/<task>/review.md`

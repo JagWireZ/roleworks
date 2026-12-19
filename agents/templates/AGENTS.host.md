@@ -198,7 +198,7 @@ claim a check you did not run, and never omit a failed first run.
 ## Guardrails (summary)
 
 The registry with enforcement levels is the crew's `roleworks/docs/guardrails.md`.
-The config may tighten a limit; loosening one is an explicit, called-out change.
+The config may tighten a limit; loosening one is an explicit, called-out change. Optional delegated workers: see `roleworks/docs/delegation.md`.
 The five human gates and the attempt/turn ceilings are not configurable.
 
 - **Stay in scope.** Change only what the task needs.

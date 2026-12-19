@@ -22,7 +22,7 @@ It ships no product code, no stack and no pipeline. Those stay yours.
 | 4. Truthfulness | Review findings are evidenced and nits capped at five; Reports state what a check establishes | Never claim a check you did not run; No false "done"; No weakening of checks to make them pass; Unverified is stated as unverified; No aggregate omission; Inspector claim check |
 | 5. Verification | One entry point; The project layout is the host's to define; A green run names what it did not prove; A Size: small brief stays within small_diff_limit= changed lines (default 200); Pre-commit hook running verify.sh | Any pipeline runs the same command; A required gate blocks merges; Work in your own files, not in the crew folder |
 | 6. Knowledge | The Captain writes the closeout report; Handoff slots are fixed | Decisions are recorded; Docs change with the code; Handoffs carry artifacts; Task artifacts have one home; Mid-task verification; The handoff banner names the actor; A blocked agent stops and reports |
-| 7. Team | Every prompt is a task; Committed product changes carry their brief; Protected paths need a listed owner when CODEOWNERS exists; Handoff fallback when sub-agents are unavailable; The Captain opens and closes the review; The role floor holds | Inspector is not the author; Sentinel and Scout get fresh sessions; The Captain assigns the roles; Skills are named; Roles come from the config |
+| 7. Team | Every prompt is a task; Committed product changes carry their brief; Protected paths need a listed owner when CODEOWNERS exists; Handoff fallback when sub-agents are unavailable; The Captain opens and closes the review; Delegation is opt-in and off by default; The role floor holds | Inspector is not the author; Sentinel and Scout get fresh sessions; The Captain assigns the roles; Skills are named; Roles come from the config |
 | 8. Tool use and cost | — | Free; Ask first; 3 attempts; 40 agent turns; A daily spend cap |
 <!-- guardrails:end -->
 
@@ -126,6 +126,7 @@ files. Policy: [`docs/compatibility.md`](./docs/compatibility.md).
 | know what agents may and may not do | [`docs/guardrails.md`](./docs/guardrails.md) |
 | configure the roster | [`docs/crew-config.md`](./docs/crew-config.md) |
 | start with a minimal crew for small changes | [`docs/minimum-crew.md`](./docs/minimum-crew.md) |
+| let a role delegate to workers (opt-in) | [`docs/delegation.md`](./docs/delegation.md) |
 | meet the roles | [`docs/meet-the-team.md`](./docs/meet-the-team.md) |
 | connect my harness | [`docs/harness-interop.md`](./docs/harness-interop.md) |
 | set up a pipeline | [`docs/ci-contract.md`](./docs/ci-contract.md) |

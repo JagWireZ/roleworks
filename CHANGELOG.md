@@ -45,6 +45,14 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- Delegation option (off by default): `delegate.builder|scout|gauntlet|inspector|sentinel=on|off`
+  and `max_workers` (default and ceiling 3) in `roster.conf`; `docs/delegation.md`
+  with the shared rules and per-role table; `Workers:` tables in role report
+  templates; `scripts/check-delegation.sh` run as the host `delegation` check
+  for caps, overlapping Builder scopes, missing evidence and role eligibility;
+  Captain and Dispatcher may not delegate. Workers are not roles and never count
+  toward the Inspector floor; worker identity and session freshness stay
+  Documented. With delegation off, tasks behave as before.
 - Workstream 8 hardening: `agents/templates/CODEOWNERS.host` and opt-in
   `scripts/check-ownership.sh` (`ownership` only when a host commits CODEOWNERS);
   `agents/templates/REVIEW.host.md` and `review_by_risk=off|on` /

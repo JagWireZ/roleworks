@@ -40,6 +40,14 @@ small_diff_limit=200
 # review_by_risk=off
 # high_risk_paths=src/auth/ payments/
 
+# Optional delegation (off by default); only these five roles may delegate.
+# delegate.builder=off
+# delegate.scout=off
+# delegate.gauntlet=off
+# delegate.inspector=off
+# delegate.sentinel=off
+# max_workers=3
+
 # Commit history brief check (Workstream 3). product_paths= has no guessed
 # default; SCOPE_PATHS overrides it per run.
 product_paths=src tests
@@ -101,6 +109,8 @@ wiring to edit, no crew folder to touch.
 | `small_diff_limit` | Changed-line ceiling for a brief marked `Size: small` | Positive number; defaults to 200 when unset |
 | `review_by_risk` | Risk-scaled review policy | `off` (default) or `on`; Inspector floor applies either way |
 | `high_risk_paths` | Paths that add a second fresh reviewer when `review_by_risk=on` | Optional list; no guessed default |
+| `delegate.<role>` | Allows one of builder, scout, gauntlet, inspector or sentinel to use workers | `on` or `off` (default off); captain/dispatcher fail |
+| `max_workers` | Concurrent workers per role and crew-wide | Positive number no greater than 3 (default 3) |
 | `require_task_trailer` | Commit-history trailer rule | `warn` (default), `on` or `off`; missing `Crew-Task:` trailers warn in `warn`, fail in `on`, skip in `off` |
 
 `roles` is required: a file with no roster describes no team, so it cannot be
@@ -123,7 +133,7 @@ half stays Documented ([`guardrails.md`](./guardrails.md) §7).
 - One `key=value` per line. `#` starts a comment on its own line; blank lines are
   ignored.
 - Values are space-separated words. `crew_dir`, `overlay_dir`, `model.all`,
-  `model.<role>`, `max_attempts`, `max_turns`, `require_task_trailer`, `small_diff_limit` and `review_by_risk` take one
+  `model.<role>`, `max_attempts`, `max_turns`, `require_task_trailer`, `small_diff_limit`, `review_by_risk`, `max_workers` and `delegate.<role>` take one
   word; the rest take lists. `skills.conf` takes one `<name>=on|off` per line.
 - An unknown key, duplicate key, or a line that is neither a comment nor
   `key=value` fails, naming the line — a typo cannot silently disable a check.

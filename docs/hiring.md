@@ -39,6 +39,10 @@ bash roleworks/scripts/hire.sh
 `./scripts/verify.sh` is the documented form; `bash scripts/verify.sh` is the
 same command, for a copy that lost the executable bit.
 
+Delegation to worker sub-agents is off by default per role, capped at three
+workers and documented in [`delegation.md`](./delegation.md); workers are not
+roles and never replace the Inspector.
+
 `hire.sh` writes five host-owned files by default and stops; optionally it writes
 one CI adapter file when `--with-ci` is passed. `--crew minimal` selects the
 three-role preset and `--product-paths "src/ tests/"` records product paths when
@@ -171,6 +175,7 @@ stays in place when the pin moves.
 | What must the pipeline do? | [`ci-contract.md`](./ci-contract.md) and [`branch-protection.md`](./branch-protection.md) |
 | How do we upgrade, and what may change? | this page and [`compatibility.md`](./compatibility.md) |
 | Can we start with a smaller crew? | [`minimum-crew.md`](./minimum-crew.md) |
+| Can a role delegate to workers? | [`delegation.md`](./delegation.md) |
 | How do we report a crew bug? | [`contributing.md`](./contributing.md) |
 
 ## After the crew is in place
