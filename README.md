@@ -107,6 +107,7 @@ files. Policy: [`docs/compatibility.md`](./docs/compatibility.md).
 | hire it, or know who owns what | [`docs/hiring.md`](./docs/hiring.md) |
 | know what agents may and may not do | [`docs/guardrails.md`](./docs/guardrails.md) |
 | configure the roster | [`docs/crew-config.md`](./docs/crew-config.md) |
+| start with a minimal crew for small changes | [`docs/minimum-crew.md`](./docs/minimum-crew.md) |
 | meet the roles | [`docs/meet-the-team.md`](./docs/meet-the-team.md) |
 | connect my harness | [`docs/harness-interop.md`](./docs/harness-interop.md) |
 | set up a pipeline | [`docs/ci-contract.md`](./docs/ci-contract.md) |

@@ -65,6 +65,10 @@ existing identical file is kept (`exit 0`); a different existing file is refused
 before anything is written. After installing the adapter, set the required status
 check with the checklist in [`branch-protection.md`](./branch-protection.md).
 
+For a lighter start, `--crew minimal` writes `roles=captain builder inspector`
+(never the default; the Inspector floor and five human gates remain, but there
+is no separate Gauntlet test report — see [`minimum-crew.md`](./minimum-crew.md)).
+
 It refuses a host it cannot hire correctly, and writes nothing in that case:
 
 - a folder that is not a git worktree root (see the nested-project routes below);
@@ -161,6 +165,7 @@ stays in place when the pin moves.
 | Which skill applies to this task? | `roleworks/agents/skills/` (the Captain names it in the brief) |
 | What must the pipeline do? | [`ci-contract.md`](./ci-contract.md) and [`branch-protection.md`](./branch-protection.md) |
 | How do we upgrade, and what may change? | this page and [`compatibility.md`](./compatibility.md) |
+| Can we start with a smaller crew? | [`minimum-crew.md`](./minimum-crew.md) |
 | How do we report a crew bug? | [`contributing.md`](./contributing.md) |
 
 ## After the crew is in place

@@ -35,17 +35,28 @@
 set -uo pipefail
 
 usage() {
-  printf 'usage: %s [--dry-run] [--with-ci github|gitlab]\n\n' "$0"
+  printf 'usage: %s [--dry-run] [--crew full|minimal] [--with-ci github|gitlab]\n\n' "$0"
   printf 'Writes roster.conf, skills.conf, .gitignore, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
+  printf 'With --crew minimal, writes roles=captain builder inspector (never the default).\n'
   printf 'With --with-ci, also writes one CI adapter file from agents/templates/ci/.\n'
 }
 
 dry_run=0
+crew_kind="full"
 with_ci=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dry-run)
       dry_run=1
+      shift
+      ;;
+    --crew)
+      [ "$#" -ge 2 ] || { printf 'error: --crew needs full or minimal\n' >&2; exit 2; }
+      crew_kind="$2"
+      shift 2
+      ;;
+    --crew=*)
+      crew_kind="${1#--crew=}"
       shift
       ;;
     --with-ci)
@@ -72,6 +83,13 @@ case "$with_ci" in
   "" | github | gitlab) ;;
   *)
     printf 'error: --with-ci must be github or gitlab, got %s\n' "$with_ci" >&2
+    exit 2
+    ;;
+esac
+case "$crew_kind" in
+  full | minimal) ;;
+  *)
+    printf 'error: --crew must be full or minimal, got %s\n' "$crew_kind" >&2
     exit 2
     ;;
 esac
@@ -153,7 +171,11 @@ fi
 
 crew_name="$(basename -- "$CREW_ROOT")"
 project_name="$(basename -- "$PROJECT_ROOT")"
-roles="captain builder gauntlet inspector sentinel scribe scout dispatcher"
+if [ "$crew_kind" = "minimal" ]; then
+  roles="captain builder inspector"
+else
+  roles="captain builder gauntlet inspector sentinel scribe scout dispatcher"
+fi
 
 # The wrapper finds the crew as <project>/<crew folder>. A crew somewhere else in
 # the tree installs files that cannot run, so refuse before writing any.
@@ -221,6 +243,9 @@ roles=$roles
 
 max_attempts=3
 max_turns=40
+
+# Task size: a brief marked Size: small must stay within this many changed lines.
+# small_diff_limit=200
 
 # Commit history brief check: warn (first release), on (fail missing trailers)
 # or off. product_paths= lists the paths the check treats as product code; no

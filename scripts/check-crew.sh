@@ -131,6 +131,7 @@ max_attempts=""
 max_turns=""
 product_paths=""
 require_task_trailer=""
+small_diff_limit=""
 line_crew_dir=""
 raw_crew_dir=""
 line_overlay_dir=""
@@ -190,7 +191,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     # and ignored instead of failing the check after an upgrade.
     crew_version) ;;
     crew_dir | overlay_dir | roles | stack_notes | max_attempts | max_turns | layout) ;;
-    product_paths | require_task_trailer) ;;
+    product_paths | require_task_trailer | small_diff_limit) ;;
     model.all | model.*) ;;
     skills.all | skills.*)
       bad "$lineno" "skills are enabled in skills.conf, not roster.conf" "$raw"
@@ -203,7 +204,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
   esac
 
   case "$key" in
-    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer)
+    crew_dir | overlay_dir | max_attempts | max_turns | require_task_trailer | small_diff_limit)
       case "$value" in
         '')
           bad "$lineno" "$key needs a value" "$raw"
@@ -304,6 +305,9 @@ while IFS= read -r raw || [ -n "$raw" ]; do
     require_task_trailer)
       require_task_trailer="$value"
       ;;
+    small_diff_limit)
+      small_diff_limit="$value"
+      ;;
   esac
 done <"$config"
 
@@ -385,6 +389,7 @@ if [ "$print_mode" -eq 1 ]; then
     max_turns) printf '%s\n' "$max_turns" ;;
     product_paths) printf '%s\n' "$product_paths" ;;
     require_task_trailer) printf '%s\n' "${require_task_trailer:-warn}" ;;
+    small_diff_limit) printf '%s\n' "${small_diff_limit:-200}" ;;
     *)
       printf 'error: --print takes a known key, got %s\n' "$print_key" >&2
       exit 2
@@ -556,6 +561,13 @@ if [ -n "$require_task_trailer" ]; then
     warn | on | off) ;;
     *)
       bad "$lineno" "require_task_trailer must be warn, on or off, got '$require_task_trailer'" "$raw"
+      ;;
+  esac
+fi
+if [ -n "$small_diff_limit" ]; then
+  case "$small_diff_limit" in
+    '' | *[!0-9]* | 0)
+      bad "$lineno" "small_diff_limit must be a positive number, got '$small_diff_limit'" "$raw"
       ;;
   esac
 fi

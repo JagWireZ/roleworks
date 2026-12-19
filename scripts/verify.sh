@@ -312,6 +312,12 @@ if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-history.sh" ]; then
   run_check "history" bash "$SCRIPT_DIR/check-history.sh"
 fi
 
+# Task size (host mode): a brief marked Size: small must stay within
+# small_diff_limit= lines. No small brief is a pass; no scratch is skipped.
+if [ "$CREW_MODE" = "host" ] && [ -f "$SCRIPT_DIR/check-size.sh" ]; then
+  run_check "size" bash "$SCRIPT_DIR/check-size.sh"
+fi
+
 # Closeout (host mode): a task with activity beyond the brief needs the Captain's
 # closing row and report.md, no pending handoffs, and a matching export when
 # docs/reports/ exists. No task scratch at all is a skip (exit 3), never a pass.

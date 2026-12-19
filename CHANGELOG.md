@@ -45,6 +45,13 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- Minimal crew path: `scripts/hire.sh --crew minimal` writes
+  `roles=captain builder inspector` (never the default), keeping the Inspector
+  floor and the five human gates; `agents/prompts/handoff.md` is the compact
+  Builder report, and `docs/minimum-crew.md` states the reduced assurance.
+- `small_diff_limit=` in `roster.conf` (default 200) and `Size: small|standard`
+  in `task-brief.md`; `scripts/check-size.sh` runs as the host `size` check and
+  fails a small task over the limit.
 - `scripts/check-history.sh` and the `history` check (host mode): commits in
   `BASE..HEAD` touching product paths need a `Crew-Task: <task-id>` trailer,
   with docs-only and dependency-bot commits allow-listed and a

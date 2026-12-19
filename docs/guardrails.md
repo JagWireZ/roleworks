@@ -138,7 +138,7 @@ leave a rule labeled "enforced" after its check is removed.
 - **Work in your own files, not in the crew folder.** The pinned folder is vendor
   content: an edit to a tracked file is replaced on the next pin move, while
   `crew-local/` survives it. — *Advisory: nothing checks it*
-- **Verification stays proportional** to the change. — *Advisory*
+- **A `Size: small` brief stays within `small_diff_limit=` changed lines (default 200).** — *Enforced in host mode by `scripts/check-size.sh` (`size`); no scratch skips as `NOT PROVEN:`.*
 - **Pre-commit hook running `verify.sh`.** — *Enforced once installed (opt-in):*
   `./scripts/install-hooks.sh`. Bypassable with `git commit --no-verify`.
 

@@ -70,7 +70,8 @@ make_fixture() {
   mkdir -p "$dir/scripts"
   cp "$root/scripts/verify.sh" "$root/scripts/check-licenses.sh" \
     "$root/scripts/check-scope.sh" "$root/scripts/check-secrets-history.sh" \
-    "$root/scripts/check-history.sh" "$dir/scripts/"
+    "$root/scripts/check-history.sh" "$root/scripts/check-size.sh" \
+    "$dir/scripts/"
   chmod +x "$dir/scripts/"*.sh
   git -C "$dir" init -q -b master
   git -C "$dir" config user.email selftest@example.invalid
@@ -240,6 +241,44 @@ out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
 rc=$?
 expect_exit "crew: an invalid require_task_trailer fails validation" 1 "$rc" "$out"
 
+# Task size limit (Workstream 4) ---------------------------------------------
+d="$work/size-limit"
+make_fixture "$d"
+cp "$root/scripts/check-crew.sh" "$d/scripts/"
+mkdir -p "$d/src" "$d/.crew/tasks/small1"
+printf 'roles=captain builder inspector\nsmall_diff_limit=5\n' >"$d/roster.conf"
+printf 'a\n' >"$d/src/a.txt"
+git -C "$d" add -A && git -C "$d" commit -qm base
+size_base="$(git -C "$d" rev-parse HEAD)"
+printf 'a\nb\nc\nd\ne\nf\ng\nh\n' >"$d/src/a.txt"
+printf 'Size: small\n\n- Baseline: commit `%s`, clean tree.\n' "$size_base" >"$d/.crew/tasks/small1/brief.md"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only size 2>&1)"
+rc=$?
+expect_exit "size: a small task over the diff limit fails" 1 "$rc" "$out"
+expect_contains "size: the failure names the task and limit" 'small1.*small_diff_limit=5' "$out"
+printf 'a\nchange\n' >"$d/src/a.txt"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only size 2>&1)"
+rc=$?
+expect_exit "size: a small task within the limit passes" 0 "$rc" "$out"
+printf 'Size: standard\n\n- Baseline: commit `%s`, clean tree.\n' "$size_base" >"$d/.crew/tasks/small1/brief.md"
+printf 'a\nb\nc\nd\ne\nf\ng\nh\n' >"$d/src/a.txt"
+out="$(cd "$d" && CREW_MODE=host bash scripts/verify.sh --only size 2>&1)"
+rc=$?
+expect_exit "size: a standard task is not limited" 0 "$rc" "$out"
+printf 'roles=captain builder inspector\nsmall_diff_limit=0\n' >"$d/roster.conf"
+out="$(cd "$d" && bash scripts/check-crew.sh 2>&1)"
+rc=$?
+expect_exit "crew: a non-positive small_diff_limit fails validation" 1 "$rc" "$out"
+
+# Compact handoff template validates as a report
+if [ -f "$root/agents/prompts/handoff.md" ]; then
+  out="$(cd "$work" && bash "$root/scripts/check-handoff.sh" "$root/agents/prompts/handoff.md" 2>&1)"
+  rc=$?
+  expect_exit "handoff: the compact minimal-crew template carries all four slots" 0 "$rc" "$out"
+else
+  no "handoff: the compact minimal-crew template ships"
+fi
+
 # License expressions -------------------------------------------------------
 if command -v node >/dev/null 2>&1; then
   license_case and-copyleft-first "MIT AND GPL-3.0" 1
@@ -351,6 +390,25 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     '^skills\.' "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: writes the host contract for this project" \
     'hire-fresh' "$(cat "$d/AGENTS.md" 2>/dev/null)"
+  # Minimal crew: opt-in only, three roles, Inspector floor intact.
+  fresh_out="$out"
+  dm="$work/hire-minimal"
+  mkdir -p "$dm"
+  hire_fixture "$dm"
+  out="$(cd "$dm" && bash crew/scripts/hire.sh --crew minimal 2>&1)"
+  rc=$?
+  expect_exit "hire: --crew minimal installs the minimal roster" 0 "$rc" "$out"
+  expect_contains "hire: minimal writes captain builder inspector only" \
+    '^roles=captain builder inspector$' "$(cat "$dm/roster.conf" 2>/dev/null)"
+  expect_contains "hire: minimal keeps the small_diff_limit comment" \
+    'small_diff_limit=' "$(cat "$dm/roster.conf" 2>/dev/null)"
+  dm2="$work/hire-bad-crew"
+  mkdir -p "$dm2"
+  hire_fixture "$dm2"
+  out="$(cd "$dm2" && bash crew/scripts/hire.sh --crew tiny 2>&1)"
+  rc=$?
+  expect_exit "hire: an unknown --crew preset is a usage error" 2 "$rc" "$out"
+  out="$fresh_out"
   # The entry rule is the trigger: a plain request must start the crew, and no
   # session may ask the human which role to use.
   hired="$(cat "$d/AGENTS.md" 2>/dev/null)"

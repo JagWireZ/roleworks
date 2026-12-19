@@ -8,6 +8,12 @@ apply and say why in **State**; do not leave a placeholder behind.
 Scope: <one sentence: what this task changes>. Not in scope: <the adjacent thing
 someone will assume is included>.
 
+Size: <small | standard>
+
+`small` is allowed only within `small_diff_limit=` changed lines in
+`roster.conf` (default 200); `verify.sh` fails a `small` task over the limit.
+Use `standard` when unsure.
+
 Owner role: Captain wrote this brief. It hands work to Builder, then Gauntlet,
 then Inspector (never the author), then back to the Captain, who records the
 outcome and writes `report.md`. Sentinel runs in a fresh session when the change
@@ -140,6 +146,8 @@ owner's approval first>.
   boundary`) with statuses exactly `Passed`, `Failed` or `Skipped`, and
   `bash <crew_dir>/scripts/check-handoff.sh <report>` exits 0 on the written
   reports: `Verdict:`, `exit=<n>`, `Not run:` and the artifact path are present.
+  On the minimal crew, Builder writes one compact `handoff.md` from
+  `agents/prompts/handoff.md`; `review.md` stays separate.
 - `review.md` exists, the Captain writes `.crew/tasks/<task>/report.md` in the
   same step as the closing row in `assembly.md`, and
   `bash <crew_dir>/scripts/check-closeout.sh <task>` exits 0. Any pending

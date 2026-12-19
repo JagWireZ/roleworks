@@ -12,6 +12,7 @@ agent may touch. Prompts are written from a role's point of view
 | --- | --- | --- |
 | [`task-brief.md`](./task-brief.md) | Captain | Template: scope, assigned roles and slices, declared paths, acceptance commands, human gates, limits |
 | [`build-report.md`](./build-report.md) | Builder | Template: verdict, what changed (with other-role ownership), evidence table, baseline/scope disclosure, commands with exit status, artifact path |
+| [`handoff.md`](./handoff.md) | Builder | Compact minimal-crew template combining build and test notes, with the four handoff slots and evidence table |
 | [`test-report.md`](./test-report.md) | Gauntlet | Template: verdict, coverage boundary, evidence table, commands with exit status, artifact path |
 | [`review.md`](./review.md) | Inspector | Template: verdict, claims checked, findings, evidence table, commands with exit status, artifact path |
 | [`acceptance-report.md`](./acceptance-report.md) | Scout | Template: Ready / Blocked / Incomplete mapped to PASS / FAIL / BLOCKED, environment, evidence table, steps, artifact path |
@@ -20,7 +21,7 @@ agent may touch. Prompts are written from a role's point of view
 | [`session-handoff.md`](./session-handoff.md) | any | Template: `.crew/tasks/<task>/handoffs/<NN>-<role>.md` forwardable prompt when the harness cannot start a fresh session |
 | [`assembly-log.md`](./assembly-log.md) | any | Template: one row per role — artifact, command, exit status, verdict — at `.crew/tasks/<task>/assembly.md`; the Captain closing row points at `report.md` |
 
-Every report — build, test, review, acceptance and sentinel — carries the four
+Every report — build, compact handoff, test, review, acceptance and sentinel — carries the four
 slots `scripts/check-handoff.sh` reads ([`docs/guardrails.md`](../../docs/guardrails.md)
 §6): `Verdict:`, `exit=<n>`, `Not run:`, and the artifact path under
 `.crew/tasks/<task>/`, plus the evidence table

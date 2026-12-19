@@ -116,7 +116,7 @@ check_task() {
     done <"$assembly"
   fi
 
-  for artifact in build-report.md test-report.md review.md acceptance-report.md sentinel-report.md; do
+  for artifact in build-report.md handoff.md test-report.md review.md acceptance-report.md sentinel-report.md; do
     [ -f "$dir/$artifact" ] && has_activity=1
   done
   if [ -d "$dir/handoffs" ]; then
