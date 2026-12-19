@@ -32,7 +32,7 @@ Captain → Builder → Gauntlet → Inspector → Scout → (human gate) → Di
 
 ```bash
 cd my-project
-git submodule add <repo-url> roleworks
+git submodule add https://github.com/JagWireZ/roleworks.git roleworks
 git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
 bash roleworks/scripts/hire.sh
 $EDITOR AGENTS.md                 # fill in your layout and commands
@@ -44,7 +44,7 @@ Starting from nothing? Make the repository first, then run the same steps:
 ```bash
 mkdir my-project && cd my-project
 git init
-git submodule add <repo-url> roleworks
+git submodule add https://github.com/JagWireZ/roleworks.git roleworks
 git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
 bash roleworks/scripts/hire.sh
 ./scripts/verify.sh

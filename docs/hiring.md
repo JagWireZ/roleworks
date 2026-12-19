@@ -30,7 +30,7 @@ moving it is the upgrade.
 
 ```bash
 cd my-project
-git submodule add <repo-url> roleworks
+git submodule add https://github.com/JagWireZ/roleworks.git roleworks
 git -C roleworks checkout "$(git -C roleworks describe --tags --abbrev=0)"
 bash roleworks/scripts/hire.sh
 ./scripts/verify.sh
@@ -89,7 +89,7 @@ contract fails its first `verify.sh` run.
 ### Without submodules
 
 ```bash
-git clone --depth 1 <repo-url> /tmp/roleworks
+git clone --depth 1 https://github.com/JagWireZ/roleworks.git /tmp/roleworks
 rm -rf /tmp/roleworks/.git
 cp -R /tmp/roleworks my-project/roleworks
 bash my-project/roleworks/scripts/hire.sh

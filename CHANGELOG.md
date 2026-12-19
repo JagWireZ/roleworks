@@ -45,6 +45,10 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- Release and stability docs: `README.md` and `docs/hiring.md` use the real
+  repository URL with no `<repo-url>` placeholder; `docs/releasing.md` now has
+  the GitHub Release step, signed-tag guidance and the release checklist;
+  `docs/compatibility.md` lists the 1.0 exit criteria.
 - Minimal crew path: `scripts/hire.sh --crew minimal` writes
   `roles=captain builder inspector` (never the default), keeping the Inspector
   floor and the five human gates; `agents/prompts/handoff.md` is the compact

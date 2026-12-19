@@ -68,6 +68,29 @@ A path a host owns (`AGENTS.md`, `scripts/verify.sh`, `roster.conf`,
 host. Only the crew's own
 inputs and interfaces follow this policy.
 
+## 1.0 exit criteria
+
+The project stays pre-1.0 until all of these hold:
+
+- A pull request on a host project cannot merge unless `verify.sh` passes with
+  all scanners present, and the branch-protection recipe is verified live.
+- A committed product change without `Crew-Task:` fails in CI from a fresh clone
+  (strict trailer mode, not only warning mode).
+- Scanner strict mode is the default (with the documented opt-out), not a
+  warning release.
+- A published GitHub Release exists for the current tag, and the README install
+  block has no placeholders.
+- The README enforcement table matches `docs/guardrails.md` and a check keeps it
+  in sync.
+- CODEOWNERS protection is documented and verified where configured; `verify.sh`
+  exit codes are stable.
+- A worked example repository shows a passing and a failing task with real
+  artifacts.
+- Delegation is off by default and `check-delegation.sh` catches overlapping
+  scopes and missing evidence when enabled.
+- The Windows (Git Bash) and Linux CI matrix runs, and its status is recorded
+  here.
+
 ## Support
 
 Pre-1.0, maintained in the open. No support window, no LTS tag, no back-porting:
