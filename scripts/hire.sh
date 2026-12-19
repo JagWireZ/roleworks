@@ -8,9 +8,15 @@
 #   scripts/verify.sh  the thin host wrapper
 #   AGENTS.md          the host contract when absent; a marked block appended to
 #                      an existing AGENTS.md otherwise
-# It never overwrites `roster.conf`, `skills.conf` or `scripts/verify.sh`,
-# never creates the optional overlay, never writes inside the crew folder, makes
-# no commit and needs no network.
+#
+# With `--with-ci github|gitlab` it additionally writes one CI adapter file
+# (`.github/workflows/verify.yml` or `.gitlab-ci.yml`) from
+# `agents/templates/ci/`. Without the flag it writes nothing CI-related and
+# prints the manual copy step instead. An existing identical CI file is kept
+# (exit 0); an existing different file is refused before anything is written.
+# It never overwrites `roster.conf`, `skills.conf`, `scripts/verify.sh` or a
+# different CI file, never creates the optional overlay, never writes inside the
+# crew folder, makes no commit and needs no network.
 #
 # It refuses a root it cannot hire correctly, instead of writing a half install:
 # a folder that is not a git worktree root, a crew folder that is not a direct
@@ -19,7 +25,7 @@
 # it runs the crew's `check-crew.sh` when the crew ships it, so a roster this
 # crew cannot accept fails here, not in the first gate run.
 #
-# usage: scripts/hire.sh [--dry-run]
+# usage: scripts/hire.sh [--dry-run] [--with-ci github|gitlab]
 #
 # Roots: PROJECT_ROOT (the environment variable wins, otherwise the folder that
 # contains this crew) is the host being hired into. It must be a git worktree
@@ -29,14 +35,28 @@
 set -uo pipefail
 
 usage() {
-  printf 'usage: %s [--dry-run]\n\n' "$0"
+  printf 'usage: %s [--dry-run] [--with-ci github|gitlab]\n\n' "$0"
   printf 'Writes roster.conf, skills.conf, .gitignore, scripts/verify.sh and AGENTS.md into PROJECT_ROOT.\n'
+  printf 'With --with-ci, also writes one CI adapter file from agents/templates/ci/.\n'
 }
 
 dry_run=0
+with_ci=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
-    --dry-run) dry_run=1 ;;
+    --dry-run)
+      dry_run=1
+      shift
+      ;;
+    --with-ci)
+      [ "$#" -ge 2 ] || { printf 'error: --with-ci needs github or gitlab\n' >&2; exit 2; }
+      with_ci="$2"
+      shift 2
+      ;;
+    --with-ci=*)
+      with_ci="${1#--with-ci=}"
+      shift
+      ;;
     -h | --help)
       usage
       exit 0
@@ -47,8 +67,14 @@ while [ "$#" -gt 0 ]; do
       exit 2
       ;;
   esac
-  shift
 done
+case "$with_ci" in
+  "" | github | gitlab) ;;
+  *)
+    printf 'error: --with-ci must be github or gitlab, got %s\n' "$with_ci" >&2
+    exit 2
+    ;;
+esac
 
 # require_written <file> -- a write that produced nothing is a failed hire, not a
 # quiet success. Every write below ends with this.
@@ -78,6 +104,41 @@ for file in "$templates/AGENTS.host.md" "$templates/skills.host.conf" "$template
     exit 1
   fi
 done
+
+# --with-ci is the only path that touches a CI provider path. Resolve the
+# target and its preflight refusal here, before any write, so a refused run
+# leaves the host untouched.
+ci_source=""
+ci_target=""
+ci_action="none"
+case "$with_ci" in
+  github)
+    ci_source="$templates/ci/verify.github.yml"
+    ci_target="$PROJECT_ROOT/.github/workflows/verify.yml"
+    ;;
+  gitlab)
+    ci_source="$templates/ci/verify.gitlab-ci.yml"
+    ci_target="$PROJECT_ROOT/.gitlab-ci.yml"
+    ;;
+esac
+if [ -n "$ci_source" ]; then
+  if [ ! -f "$ci_source" ]; then
+    printf 'error: the crew is missing installer input: %s\n' "$ci_source" >&2
+    exit 1
+  fi
+  if [ -e "$ci_target" ]; then
+    if cmp -s "$ci_source" "$ci_target"; then
+      ci_action=keep
+    else
+      printf 'error: CI file exists and differs from the template: %s\n' "$ci_target" >&2
+      printf 'Refusing to overwrite it. Move it aside, merge the changes by hand,\n' >&2
+      printf 'or leave it alone and run without --with-ci. Nothing was written.\n' >&2
+      exit 1
+    fi
+  else
+    ci_action=write
+  fi
+fi
 
 top="$(git -C "$PROJECT_ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
 if [ "$top" != "$PROJECT_ROOT" ]; then
@@ -265,6 +326,30 @@ else
   fi
 fi
 
+# Optional CI adapter --------------------------------------------------------
+# Only written with --with-ci; absent the flag nothing CI-related is touched
+# and the manual copy step is printed instead.
+case "$ci_action" in
+  write)
+    rel_target="${ci_target#"$PROJECT_ROOT/"}"
+    printf '  write   %s (CI adapter from agents/templates/ci/)\n' "$rel_target"
+    if [ "$dry_run" -eq 0 ]; then
+      mkdir -p "$(dirname -- "$ci_target")"
+      cp "$ci_source" "$ci_target"
+      require_written "$ci_target"
+    fi
+    ;;
+  keep)
+    rel_target="${ci_target#"$PROJECT_ROOT/"}"
+    printf '  keep    %s (already matches the template)\n' "$rel_target"
+    ;;
+  *)
+    printf '  --      no CI file written; copy %s/agents/templates/ci/verify.github.yml to\n' "$crew_name"
+    printf '          .github/workflows/verify.yml (or verify.gitlab-ci.yml to .gitlab-ci.yml),\n'
+    printf '          or re-run with --with-ci github|gitlab, then set branch protection.\n'
+    ;;
+esac
+
 printf '\n'
 if [ "$dry_run" -eq 1 ]; then
   printf 'dry run: nothing written.\n'
@@ -285,3 +370,8 @@ fi
 printf 'hired. Next: review roster.conf and skills.conf, rewrite the project parts of AGENTS.md,\n'
 printf 'then run\n'
 printf '  ./scripts/verify.sh\n'
+if [ -z "$with_ci" ]; then
+  printf 'To add a CI adapter, copy %s/agents/templates/ci/verify.github.yml to\n' "$crew_name"
+  printf '.github/workflows/verify.yml (or verify.gitlab-ci.yml to .gitlab-ci.yml), or re-run\n'
+  printf 'with --with-ci github|gitlab. Then set branch protection (docs/branch-protection.md).\n'
+fi

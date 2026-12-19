@@ -247,6 +247,9 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
     cp "$root/scripts/hire.sh" "$d/$name/scripts/"
     cp "$root/agents/templates/AGENTS.host.md" "$root/agents/templates/skills.host.conf" \
       "$root/agents/templates/verify.host.sh" "$d/$name/agents/templates/"
+    if [ -d "$root/agents/templates/ci" ]; then
+      cp -R "$root/agents/templates/ci" "$d/$name/agents/templates/"
+    fi
     printf '# fixture crew\n' >"$d/$name/CREW.md"
     git -C "$d" init -q -b master
   }
@@ -356,6 +359,13 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   else
     no "hire: leaves the optional overlay absent"
   fi
+  expect_contains "hire: prints the manual CI step when --with-ci is absent" \
+    'with-ci github|gitlab' "$out"
+  if [ ! -e "$d/.github" ] && [ ! -e "$d/.gitlab-ci.yml" ]; then
+    ok "hire: writes nothing CI-related without --with-ci"
+  else
+    no "hire: writes nothing CI-related without --with-ci"
+  fi
   expect_not_contains "hire: model labels are written commented out" '^model\.' \
     "$(cat "$d/roster.conf" 2>/dev/null)"
   expect_contains "hire: the default roster carries the model labels as comments" \
@@ -452,6 +462,67 @@ if [ -f "$root/scripts/hire.sh" ] && [ -f "$root/agents/templates/AGENTS.host.md
   else
     no "hire: --dry-run writes nothing"
   fi
+
+  d="$work/hire-ci-github"
+  mkdir -p "$d"
+  hire_fixture "$d"
+  out="$(cd "$d" && bash crew/scripts/hire.sh --dry-run --with-ci github 2>&1)"
+  rc=$?
+  expect_exit "hire: --with-ci github dry run succeeds" 0 "$rc" "$out"
+  expect_contains "hire: --with-ci dry run lists the exact CI path" \
+    '\.github/workflows/verify\.yml' "$out"
+  if [ ! -e "$d/.github" ]; then
+    ok "hire: --with-ci dry run writes no CI file"
+  else
+    no "hire: --with-ci dry run writes no CI file"
+  fi
+  out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci github 2>&1)"
+  rc=$?
+  expect_exit "hire: --with-ci github installs the adapter" 0 "$rc" "$out"
+  expect_contains "hire: writes the GitHub workflow at the provider path" \
+    '^name: verify$' "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
+  expect_contains "hire: the GitHub template pins checkout to a SHA" \
+    'actions/checkout@[0-9a-f]{40}' "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
+  expect_contains "hire: the GitHub template runs verify with strict scanners" \
+    "REQUIRE_SCANNERS: '1'" "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
+  out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci github 2>&1)"
+  rc=$?
+  expect_exit "hire: a second --with-ci run is idempotent" 0 "$rc" "$out"
+  expect_contains "hire: an identical CI file is reported as keep" \
+    'keep    \.github/workflows/verify\.yml' "$out"
+  printf '# my own workflow\n' >"$d/.github/workflows/verify.yml"
+  out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci github 2>&1)"
+  rc=$?
+  expect_exit "hire: a different existing CI file is refused" 1 "$rc" "$out"
+  expect_contains "hire: the CI refusal names the file" \
+    'differs from the template' "$out"
+  expect_contains "hire: the CI refusal leaves the file alone" \
+    '^# my own workflow$' "$(cat "$d/.github/workflows/verify.yml" 2>/dev/null)"
+
+  d="$work/hire-ci-refused"
+  mkdir -p "$d/.github/workflows"
+  hire_fixture "$d"
+  printf '# my own workflow\n' >"$d/.github/workflows/verify.yml"
+  out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci github 2>&1)"
+  rc=$?
+  expect_exit "hire: a differing CI file is refused before any write" 1 "$rc" "$out"
+  if [ ! -e "$d/roster.conf" ] && [ ! -e "$d/AGENTS.md" ] && [ ! -e "$d/.gitignore" ]; then
+    ok "hire: the CI refusal writes nothing else"
+  else
+    no "hire: the CI refusal writes nothing else"
+  fi
+
+  d="$work/hire-ci-gitlab"
+  mkdir -p "$d"
+  hire_fixture "$d"
+  out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci gitlab 2>&1)"
+  rc=$?
+  expect_exit "hire: --with-ci gitlab installs the adapter" 0 "$rc" "$out"
+  expect_contains "hire: writes the GitLab config at the repository root" \
+    '^verify:$' "$(cat "$d/.gitlab-ci.yml" 2>/dev/null)"
+  out="$(cd "$d" && bash crew/scripts/hire.sh --with-ci azure 2>&1)"
+  rc=$?
+  expect_exit "hire: an unknown --with-ci provider is a usage error" 2 "$rc" "$out"
 
   d="$work/hire-nested"
   mkdir -p "$d"

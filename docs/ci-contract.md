@@ -68,40 +68,39 @@ directory at the host root. Each file is one check:
 `--list` includes the extension checks, and `--only verify.d/<name>` runs exactly
 one. A name that matches nothing exits `2`.
 
-## Adapters (illustrative — never commit these to the crew)
+## Adapters (host-owned templates — never run from the crew folder)
 
-**GitHub Actions** — `.github/workflows/verify.yml`
+Ready-to-copy adapters live under `agents/templates/ci/`:
 
-```yaml
-on: { pull_request: {}, push: { branches: [master] } }
-jobs:
-  verify:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - run: bash ./scripts/verify.sh
-        env: { REQUIRE_TOOLING: '1' }
+| Template | Copy to | Provider |
+| --- | --- | --- |
+| `verify.github.yml` | `.github/workflows/verify.yml` | GitHub Actions |
+| `verify.gitlab-ci.yml` | `.gitlab-ci.yml` | GitLab CI |
+| `verify.generic.sh` | your runner's CI config or repo | any shell runner (Azure DevOps, CodeBuild, Jenkins, cron) |
+
+Each adapter checks out with full history and submodules, installs the pinned
+`gitleaks` with a checksum check, and runs the gate with `REQUIRE_TOOLING=1` and
+`REQUIRE_SCANNERS=1`. They are reference material only: the crew repository ships
+no `.github/` or `.gitlab-ci.yml`, and the templates are never executed from the
+crew folder ([`decisions/0016`](./decisions/0016-host-owned-ci-adapters.md)).
+
+Copy one by hand, or let the installer do it once:
+
+```bash
+bash roleworks/scripts/hire.sh --with-ci github   # or: --with-ci gitlab
 ```
 
-**GitLab CI** — `.gitlab-ci.yml`
-
-```yaml
-verify:
-  image: ubuntu:24.04
-  variables:
-    REQUIRE_TOOLING: '1'
-  script:
-    - bash ./scripts/verify.sh
-```
-
-Azure DevOps, CodeBuild (`buildspec.yml`) and Jenkins take the same shape: one
-step that runs `REQUIRE_TOOLING=1 bash ./scripts/verify.sh`.
+`--with-ci` writes only the one adapter file, never overwrites a different
+existing file (it refuses before writing anything), keeps an identical file as
+`keep` with exit `0`, and is listed by `--dry-run`. Without the flag `hire.sh`
+writes nothing CI-related and prints the manual copy step.
 
 ## Enforcement lives in the branch policy
 
 A workflow file does not block a merge. Each provider has its own name for the
 same thing — required status check, branch protection, branch policy. Until that
-gate is on, the guardrail is *Documented*, not *Enforced*:
+gate is on, the guardrail is *Documented*, not *Enforced*. The exact settings
+are a checklist in [`branch-protection.md`](./branch-protection.md):
 
 > The `verify` job must be a **required** check on the default branch, and direct
 > pushes to the default branch must be denied.
@@ -123,6 +122,7 @@ and cost controls.
 - **Never add provider-specific CI config to the crew.**
 - In a host, put the adapter where the provider expects it, keep it thin —
   checkout, then `bash ./scripts/verify.sh` — and document the branch policy.
-- Never re-implement tool discovery in YAML. Teach `verify.sh` and every provider
-  gets it for free.
+- Never run a CI adapter from the crew folder: copy it into the host. Never
+  re-implement tool discovery in YAML. Teach `verify.sh` and every provider gets
+  it for free.
 - If a provider cannot run bash, say so and stop; do not fork the checks.

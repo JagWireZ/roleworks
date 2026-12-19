@@ -16,9 +16,12 @@ hires a pinned crew).
   `HEAD` with no open brief, and a `closeout` check that fails an open task
   whose Captain closing row, `report.md`, handoffs or export are missing
   ([`guardrails.md`](./guardrails.md) §6–7).
-- An installer that writes the host-owned files once.
+- An installer that writes the host-owned files once, plus an optional CI
+  adapter when asked.
 
-No product code, stack, datastore or pipeline. Those are yours.
+No product code, stack, datastore or pipeline. Those are yours; the crew ships
+host-owned CI adapter templates under `agents/templates/ci/` and never runs them
+from its own folder.
 
 ## Pin it
 
@@ -36,7 +39,8 @@ bash roleworks/scripts/hire.sh
 `./scripts/verify.sh` is the documented form; `bash scripts/verify.sh` is the
 same command, for a copy that lost the executable bit.
 
-`hire.sh` writes five host-owned files and stops:
+`hire.sh` writes five host-owned files by default and stops; optionally it writes
+one CI adapter file when `--with-ci` is passed:
 
 | File | What it is |
 | --- | --- |
@@ -45,11 +49,21 @@ same command, for a copy that lost the executable bit.
 | `skills.conf` | Skill toggles: `<name>=on|off` for each available skill ([schema](./crew-config.md)) |
 | `scripts/verify.sh` | Thin wrapper around the crew's gate |
 | `.gitignore` | One marked block that ignores task scratch (`.crew/`) |
+| `.github/workflows/verify.yml` or `.gitlab-ci.yml` | Optional, only with `--with-ci github\|gitlab`, from `agents/templates/ci/` |
 
 `roster.conf`, `skills.conf` and `scripts/verify.sh` are written only when absent
 and never overwritten; `AGENTS.md` is written when absent, or a marked block is appended to
 an existing one; `.gitignore` gets the block once. No commit, no network, no
-writes inside the crew folder. `--dry-run` prints the plan and writes nothing.
+writes inside the crew folder. `--dry-run` prints the plan (including the CI path
+when `--with-ci` is given) and writes nothing.
+
+`--with-ci github` copies `agents/templates/ci/verify.github.yml` to
+`.github/workflows/verify.yml`; `--with-ci gitlab` copies
+`agents/templates/ci/verify.gitlab-ci.yml` to `.gitlab-ci.yml`. Without the flag
+nothing CI-related is written and the installer prints the manual copy step. An
+existing identical file is kept (`exit 0`); a different existing file is refused
+before anything is written. After installing the adapter, set the required status
+check with the checklist in [`branch-protection.md`](./branch-protection.md).
 
 It refuses a host it cannot hire correctly, and writes nothing in that case:
 
@@ -117,6 +131,7 @@ The canonical ownership table. Other pages summarize and link here.
 | `skills.conf` | you | The skill toggles. Set each available skill `<name>=on|off`; missing is off ([schema](./crew-config.md)). |
 | `scripts/verify.sh` | you | The wrapper. Keep it thin; your own checks go in `scripts/verify.d/`. |
 | `scripts/verify.d/` | you | Optional checks, one `*.sh` per check, name-ordered. Exit `3` when a tool is absent, never `0`. |
+| `.github/workflows/verify.yml` or `.gitlab-ci.yml` | you | Optional CI adapter, copied by `hire.sh --with-ci` from the crew's `agents/templates/ci/`; never run from inside the crew folder. Pair it with the required check in [`branch-protection.md`](./branch-protection.md). |
 | `roleworks/` | vendor | Read it; never edit it. A tracked file you edit is replaced on the next pin move. |
 | `crew-local/` | you | Optional overlay at crew-relative paths. A name in both resolves to the overlay. |
 | `.crew/` | you | Task scratch at the root, git-ignored by the block `hire.sh` writes and never committed: briefs, reports, closeout `report.md`, handoffs and the assembly log. Durable decisions go in `docs/decisions/`. |
@@ -144,7 +159,7 @@ stays in place when the pin moves.
 | What may agents never do, and how is that enforced? | `roleworks/docs/guardrails.md` |
 | What does each role own and hand off? | `roleworks/agents/roles/` and [`meet-the-team.md`](./meet-the-team.md) |
 | Which skill applies to this task? | `roleworks/agents/skills/` (the Captain names it in the brief) |
-| What must the pipeline do? | [`ci-contract.md`](./ci-contract.md) |
+| What must the pipeline do? | [`ci-contract.md`](./ci-contract.md) and [`branch-protection.md`](./branch-protection.md) |
 | How do we upgrade, and what may change? | this page and [`compatibility.md`](./compatibility.md) |
 | How do we report a crew bug? | [`contributing.md`](./contributing.md) |
 
@@ -155,9 +170,12 @@ stays in place when the pin moves.
    `REQUIRE_TOOLING=1` in the pipeline so a green build cannot mean "nothing
    ran". A toolchain the crew does not discover (`just`, `task`, `pnpm`, `uv`,
    `deno`) becomes `scripts/verify.d/<name>.sh`; do not edit the wrapper.
-3. Optionally install the pre-commit hook:
+3. Copy a CI adapter (`bash roleworks/scripts/hire.sh --with-ci github|gitlab`,
+   or copy one from `roleworks/agents/templates/ci/` by hand) and turn on the
+   required check in [`branch-protection.md`](./branch-protection.md).
+4. Optionally install the pre-commit hook:
    `PROJECT_ROOT="$PWD" bash roleworks/scripts/install-hooks.sh`.
-4. Add top-level folders as they appear, and set `layout=` when you want every
+5. Add top-level folders as they appear, and set `layout=` when you want every
    one of them enforced ([schema](./crew-config.md)).
 
 A package in a subfolder is the gap this leaves, and the most common first task

@@ -8,7 +8,7 @@ Reusable agent assets. Keep these current: a stale skill is worse than none.
 | `skills/`   | Multi-step procedures an agent can follow end to end           |
 | `prompts/`  | Self-contained task prompts with inputs and done criteria      |
 | `workflows/`| Repeatable sequences with checkpoints (release, triage, migration) |
-| `templates/`| Host scaffolding the installer writes; never the crew's own files |
+| `templates/`| Host scaffolding the installer writes or copies with `--with-ci`, including the `ci/` adapter templates; never the crew's own files |
 
 ## Writing one
 

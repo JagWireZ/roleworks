@@ -38,6 +38,24 @@ installer, which writes it when absent) and move their enabled skills there.
 
 ### Added
 
+- `agents/templates/ci/`: host-owned CI adapter templates — `verify.github.yml`,
+  `verify.gitlab-ci.yml` and `verify.generic.sh` — that check out submodules and
+  full history, install pinned `gitleaks` with a checksum check and run
+  `verify.sh` with `REQUIRE_TOOLING=1` and `REQUIRE_SCANNERS=1`. They are never
+  run from the crew folder; this repository still ships no `.github/` or
+  `.gitlab-ci.yml`. Copy one by hand, or run `bash roleworks/scripts/hire.sh
+  --with-ci github|gitlab`.
+- `scripts/hire.sh --with-ci github|gitlab`: opt-in flag that writes one CI
+  adapter file (`.github/workflows/verify.yml` or `.gitlab-ci.yml`), lists the
+  exact path under `--dry-run`, keeps an identical existing file with exit `0`
+  and refuses a different existing file before writing anything. Without the
+  flag it writes nothing CI-related and prints the manual copy step.
+- `docs/branch-protection.md`: checklist for requiring the `verify` check,
+  requiring up-to-date branches, blocking force pushes and including
+  administrators on GitHub, GitLab and other providers; linked from
+  `docs/ci-contract.md`, `docs/hiring.md` and the README.
+- `docs/decisions/0016-host-owned-ci-adapters.md`: CI templates are host-owned
+  adapters, never run from the crew folder.
 - `agents/prompts/captain-report.md`: the closeout `report.md` template — the
 task's short entry point with `Outcome:`, `Final commit:`, `Delivered:`, a
 `Verified:` table, `Open evidence:` / `Not proven:`, `Baseline and scope:`,

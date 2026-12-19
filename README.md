@@ -54,8 +54,12 @@ git add -A && git commit -m "chore: hire the crew"
 `hire.sh` writes five host-owned files once and never overwrites them:
 `AGENTS.md` (the contract agents load), `roster.conf` (the roster),
 `skills.conf` (the skill toggles), a thin `scripts/verify.sh` (the gate) and
-one marked block in `.gitignore` for task scratch. Commit them with the submodule — a pin without the wrapper and the
-contract fails its first check.
+one marked block in `.gitignore` for task scratch. Optionally it writes one CI
+adapter file when `--with-ci github|gitlab` is passed, from
+`agents/templates/ci/`; without the flag it writes nothing CI-related and prints
+the manual copy step. Commit them with the submodule — a pin without the wrapper and the
+contract fails its first check. Then make `verify` a required status check with
+the checklist in [`docs/branch-protection.md`](./docs/branch-protection.md).
 
 It refuses a host it cannot hire correctly, and then writes nothing: a folder
 that is not a git repository root, a crew folder that is not a direct child of
@@ -106,6 +110,7 @@ files. Policy: [`docs/compatibility.md`](./docs/compatibility.md).
 | meet the roles | [`docs/meet-the-team.md`](./docs/meet-the-team.md) |
 | connect my harness | [`docs/harness-interop.md`](./docs/harness-interop.md) |
 | set up a pipeline | [`docs/ci-contract.md`](./docs/ci-contract.md) |
+| protect the default branch | [`docs/branch-protection.md`](./docs/branch-protection.md) |
 | report a bug or contribute | [`docs/contributing.md`](./docs/contributing.md) |
 | cut a release | [`docs/releasing.md`](./docs/releasing.md) |
 | see what changed | [`CHANGELOG.md`](./CHANGELOG.md) |

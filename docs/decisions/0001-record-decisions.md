@@ -23,6 +23,7 @@ Index:
 | 0013 | Skills are enabled with explicit toggles in skills.conf | accepted |
 | 0014 | A task is not complete without a Captain closeout report | accepted |
 | 0015 | Fresh-session roles and the handoff fallback | accepted |
+| 0016 | Host-owned CI adapter templates         | accepted |
 
 ## Template
 

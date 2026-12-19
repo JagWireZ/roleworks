@@ -1,0 +1,33 @@
+# Roleworks CI adapter template for GitLab CI.
+#
+# Host-owned reference material: copy this file to `.gitlab-ci.yml` in the host
+# repository, or run `bash roleworks/scripts/hire.sh --with-ci gitlab` which
+# copies it only when the destination is absent and refuses to overwrite a
+# different file. It is never run from the crew folder, and this repository ships
+# no CI provider file (docs/decisions/0016).
+#
+# Before relying on it as a merge gate, make the `verify` job a required pipeline
+# on the protected default branch (docs/branch-protection.md) and keep the
+# scanner version pinned below; update it deliberately.
+verify:
+  image: ubuntu:24.04
+  variables:
+    GIT_DEPTH: '0'
+    GIT_SUBMODULE_STRATEGY: recursive
+    GITLEAKS_VERSION: '8.30.1'
+    REQUIRE_TOOLING: '1'
+    REQUIRE_SCANNERS: '1'
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends bash git curl ca-certificates tar
+    - |
+      set -euo pipefail
+      base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+      curl -fsSL -o /tmp/gitleaks.tar.gz "${base}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+      curl -fsSL -o /tmp/gitleaks_checksums.txt "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+      (cd /tmp && grep "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks_checksums.txt | sha256sum -c -)
+      tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+      install -m 0755 /tmp/gitleaks /usr/local/bin/gitleaks
+      gitleaks version
+  script:
+    - bash ./scripts/verify.sh
